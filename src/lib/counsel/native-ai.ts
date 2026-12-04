@@ -32,21 +32,24 @@ export const NATIVE_MODEL = {
   file: "qwen2.5-1.5b-instruct-q4_0.gguf",
   name: "Qwen2.5 1.5B Instruct",
   license: "Apache-2.0, Qwen team (Alibaba Cloud)",
-  approxMB: 1020,
+  approxMB: 900,
   /** Phones report a little less than their size: a 6 GB phone shows about 5.5 GB. */
   minRamMB: 5200,
   /**
-   * Tried in order; each file is checked against its own SHA-256. Q4_0 because llama.cpp
+   * Tried in order (the smaller file first); each is checked against its own SHA-256, measured
+   * by sinners-cure-native-ai.yml. Q4_0 because llama.cpp
    * rearranges it at load for the fast int8 instructions of recent phone processors.
    */
   sources: [
     {
-      url: "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_0.gguf",
-      sha256: "",
+      url: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_0.gguf",
+      bytes: 937535744,
+      sha256: "a5ab77ebbd1d6d70250ff415339935bebac619b7acc508f71545f08231369dc1",
     },
     {
-      url: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_0.gguf",
-      sha256: "",
+      url: "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_0.gguf",
+      bytes: 1066227232,
+      sha256: "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
     },
   ],
 };

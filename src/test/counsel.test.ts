@@ -261,3 +261,9 @@ describe("larger AI", () => {
     for (const s of NATIVE_MODEL.sources) expect(s.url).toMatch(/^https:\/\/huggingface\.co\//);
   });
 });
+
+describe("larger AI download", () => {
+  it("checks every source against a SHA-256", () => {
+    for (const s of NATIVE_MODEL.sources) expect(s.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
