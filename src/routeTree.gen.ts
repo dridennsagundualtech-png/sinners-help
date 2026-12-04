@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BibleRouteImport } from './routes/bible'
+import { Route as CounselRouteImport } from './routes/counsel'
 import { Route as MassRouteImport } from './routes/mass'
 import { Route as PlanRouteImport } from './routes/plan'
 import { Route as RosaryRouteImport } from './routes/rosary'
@@ -36,6 +37,11 @@ const IndexRoute = IndexRouteImport.update({
 const BibleRoute = BibleRouteImport.update({
   id: '/bible',
   path: '/bible',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CounselRoute = CounselRouteImport.update({
+  id: '/counsel',
+  path: '/counsel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MassRoute = MassRouteImport.update({
@@ -122,6 +128,7 @@ const MorePlansIdRoute = MorePlansIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bible': typeof BibleRoute
+  '/counsel': typeof CounselRoute
   '/mass': typeof MassRoute
   '/plan': typeof PlanRoute
   '/rosary': typeof RosaryRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bible': typeof BibleRoute
+  '/counsel': typeof CounselRoute
   '/mass': typeof MassRoute
   '/plan': typeof PlanRoute
   '/rosary': typeof RosaryRoute
@@ -163,6 +171,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/bible': typeof BibleRoute
+  '/counsel': typeof CounselRoute
   '/mass': typeof MassRoute
   '/plan': typeof PlanRoute
   '/rosary': typeof RosaryRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/bible'
+    | '/counsel'
     | '/mass'
     | '/plan'
     | '/rosary'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/bible'
+    | '/counsel'
     | '/mass'
     | '/plan'
     | '/rosary'
@@ -225,6 +236,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/bible'
+    | '/counsel'
     | '/mass'
     | '/plan'
     | '/rosary'
@@ -246,6 +258,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BibleRoute: typeof BibleRoute
+  CounselRoute: typeof CounselRoute
   MassRoute: typeof MassRoute
   PlanRoute: typeof PlanRoute
   RosaryRoute: typeof RosaryRoute
@@ -278,6 +291,13 @@ declare module '@tanstack/react-router' {
       path: '/bible'
       fullPath: '/bible'
       preLoaderRoute: typeof BibleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/counsel': {
+      id: '/counsel'
+      path: '/counsel'
+      fullPath: '/counsel'
+      preLoaderRoute: typeof CounselRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mass': {
@@ -398,6 +418,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BibleRoute: BibleRoute,
+  CounselRoute: CounselRoute,
   MassRoute: MassRoute,
   PlanRoute: PlanRoute,
   RosaryRoute: RosaryRoute,

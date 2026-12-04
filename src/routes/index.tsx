@@ -1,3 +1,4 @@
+import { AskFab } from "@/components/counsel-parts";
 import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { BellRing, Check, ChevronRight, Copy, Share2 } from "lucide-react";
 import { Btn, IconBtn, ListenButton, Page, Section, btnClass } from "@/components/app-ui";
@@ -72,6 +73,7 @@ function TodayPage() {
       <TodayRosary t={t} />
       <PlanOfLife />
       <ReminderPrompt />
+      <AskFab />
     </Page>
   );
 }

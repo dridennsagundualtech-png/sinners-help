@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { IconBtn, ListenButton, Page, btnClass } from "@/components/app-ui";
+import { AskFab, BestMatches } from "@/components/counsel-parts";
 import { VerseActions, VerseSpan } from "@/components/verse-actions";
 import { PRAYERS } from "@/data/prayers";
 import { BOOKS, bookById, type Testament } from "@/data/books";
@@ -120,6 +121,7 @@ function Library() {
 
       {q.length >= 2 ? (
         <div className="mt-5">
+          <BestMatches query={query} />
           {prayerHits.length > 0 && (
             <>
               <h2 className="rubric">{l("Prayers", "Mga Dasal")}</h2>
@@ -231,6 +233,7 @@ function Library() {
           </ul>
         </>
       )}
+      <AskFab />
     </Page>
   );
 }

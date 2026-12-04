@@ -3,6 +3,8 @@ import { Trash2 } from "lucide-react";
 import { IconBtn, Page, Section } from "@/components/app-ui";
 import { parseKey, refLabel, useVerseText } from "@/data/bible";
 import { HL_BG, useBookmarks, useHighlights, useNotes } from "@/lib/bible-store";
+import { useCounselHistory } from "@/lib/counsel/history";
+import { LOCALE } from "@/lib/lang";
 import { t } from "@/lib/lang";
 
 export const Route = createFileRoute("/more/saved")({
@@ -90,6 +92,38 @@ function SavedPage() {
           <Item key={k} k={k} extra={n} onDelete={() => setNotes((x) => drop(x, k))} />
         ))}
       </Group>
+      <SavedCounsel />
     </Page>
+  );
+}
+
+function SavedCounsel() {
+  const [history] = useCounselHistory();
+  const saved = history.filter((h) => h.saved);
+  return (
+    <Section title={t("Saved counsel", "Naka-save na payo")}>
+      {saved.length === 0 ? (
+        <p className="text-muted-foreground">
+          {t(
+            "Nothing yet. In Ask Scripture, tap Save this counsel.",
+            "Wala pa. Sa Magtanong sa Kasulatan, pindutin ang I-save.",
+          )}
+        </p>
+      ) : (
+        <ul className="divide-y border-y">
+          {saved.map((h) => (
+            <li key={h.id}>
+              <Link to="/counsel" search={{ id: h.id }} className="block py-3">
+                <p className="font-serif text-[1.15rem] leading-snug">“{h.question}”</p>
+                <p className="text-[0.9rem] text-muted-foreground">
+                  {new Date(h.at).toLocaleDateString(LOCALE, { dateStyle: "medium" })} ·{" "}
+                  {h.passages.length} {t(h.passages.length === 1 ? "passage" : "passages", "sipi")}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   );
 }
