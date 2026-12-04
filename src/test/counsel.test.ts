@@ -1,55 +1,11 @@
 // @vitest-environment node
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { setSearchSource } from "@/lib/counsel/source";
+import { HAS_MODEL, installNodeSearchSource } from "./node-source";
 import { detectCrisis, retrieve } from "@/lib/counsel/retrieve";
 import { parseQuestion, stem } from "@/lib/counsel/lexicon";
-import { WordPiece, meanPool } from "@/lib/counsel/wordpiece";
 
-const PUB = `${process.cwd()}/public/`;
-const toBuf = (b: Buffer) =>
-  b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-const HAS_MODEL = existsSync(`${PUB}models/minilm/model.onnx`);
-
-beforeAll(async () => {
-  let embed: ((t: string) => Promise<Float32Array | null>) | undefined;
-  if (HAS_MODEL) {
-    const ort = await import("onnxruntime-node");
-    const session = await ort.InferenceSession.create(`${PUB}models/minilm/model.onnx`);
-    const tok = WordPiece.fromText(readFileSync(`${PUB}models/minilm/vocab.txt`, "utf8"));
-    embed = async (text) => {
-      const ids = tok.encode(text, 128);
-      const n = ids.length;
-      const big = (f: (i: number) => number) =>
-        BigInt64Array.from({ length: n }, (_, i) => BigInt(f(i)));
-      const out = await session.run({
-        input_ids: new ort.Tensor(
-          "int64",
-          big((i) => ids[i] ?? 0),
-          [1, n],
-        ),
-        attention_mask: new ort.Tensor(
-          "int64",
-          big(() => 1),
-          [1, n],
-        ),
-        token_type_ids: new ort.Tensor(
-          "int64",
-          big(() => 0),
-          [1, n],
-        ),
-      });
-      return meanPool(out["last_hidden_state"]!.data as Float32Array, n, 384);
-    };
-  }
-  setSearchSource({
-    bytes: async (p) => toBuf(readFileSync(`${PUB}${p}`)),
-    text: async (p) => readFileSync(`${PUB}${p}`, "utf8"),
-    book: async (id) =>
-      JSON.parse(readFileSync(`${PUB}bible/cpdv/${id}.json`, "utf8")) as string[][],
-    embed: embed ?? (async () => null),
-  });
-});
+beforeAll(installNodeSearchSource);
 
 describe("question parsing", () => {
   it("stems word forms together", () => {
@@ -103,10 +59,21 @@ describe("Ask Scripture retrieval", () => {
   });
 });
 
-import { buildPrompt, checkReflection, referencesIn, SYSTEM_PROMPT } from "@/lib/counsel/llm";
+import {
+  buildPrompt,
+  checkReflection,
+  endsReflection,
+  referencesIn,
+  reflectionChat,
+  reflectionContext,
+  SYSTEM_PROMPT,
+} from "@/lib/counsel/llm";
 
 describe("AI reflection checks", () => {
-  const given = [{ key: "MAT.6.25-27" }, { key: "PHP.4.6-7" }];
+  const given = [
+    { key: "MAT.6.25-27", text: "Therefore, I say to you, do not be anxious about your life" },
+    { key: "PHP.4.6-7", text: "Be anxious about nothing. But in all things, with prayer" },
+  ];
   it("reads references in text", () =>
     expect(referencesIn("See Matthew 6:26 and Psalm 23:1.")).toEqual([
       { book: "MAT", ch: 6, v: 26 },
@@ -130,14 +97,43 @@ describe("AI reflection checks", () => {
     expect(r.text).not.toContain("John 3:16");
     expect(r.text).toContain("Matthew 6:27");
   });
-  it("gives the model the verses, the situation and the Church's limits", () => {
+  it("drops verses that are only copied out, and labels and numbers", () => {
+    const r = checkReflection(
+      'Bible verses: [1] Matthew 6:25: "Therefore, I say to you, do not be anxious about your life." God knows what you need, so you can rest in him today.',
+      given,
+    );
+    expect(r.copied).toBe(1);
+    expect(r.text).toBe("God knows what you need, so you can rest in him today.");
+  });
+  it("gives nothing back when the answer is mostly copied", () =>
+    expect(
+      checkReflection("Be anxious about nothing. But in all things, with prayer, trust.", given)
+        .text,
+    ).toBe(""));
+  it("knows when the reflection is over", () => {
+    expect(endsReflection("Trust him.\nVerses: Matthew 6:25")).toBe(true);
+    expect(endsReflection("Trust him, as the verses say: he cares")).toBe(false);
+  });
+  it("gives the model the rules, an example, the verses and the situation", () => {
     const p = buildPrompt(
       "I worry",
       [{ ref: "Matthew 6:25-27", key: "MAT.6.25-27", text: "Be not solicitous" }],
       ["Pray the Rosary"],
     );
-    expect(p).toContain('[1] Matthew 6:25-27: "Be not solicitous"');
+    expect(p).toContain('Matthew 6:25-27: "Be not solicitous"');
     expect(p).toContain("My situation: I worry");
     expect(SYSTEM_PROMPT).toContain("Never invent verses");
+    const chat = reflectionChat("I worry", [], []);
+    expect(chat.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
+    expect(chat[2]?.content).toMatch(/\nVerses: Ephesians 4:26/);
+    expect(chat.at(-1)?.content).toContain("My situation: I worry");
+  });
+  it("reads the verses the model is given from the Bible", async () => {
+    const [p] = await reflectionContext(["1PE.5.7"]);
+    expect(p).toEqual({
+      key: "1PE.5.7",
+      ref: "1 Peter 5:7",
+      text: "Cast all your cares upon him, for he takes care of you.",
+    });
   });
 });

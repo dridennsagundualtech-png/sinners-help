@@ -16,8 +16,10 @@ const QUESTIONS = [
 ];
 
 // A normal (persistent) profile: a private profile caps storage below the model's size.
+// AI_CHECK_CHANNEL=chrome uses an installed Google Chrome instead of Playwright's Chromium.
 const ctx = await chromium.launchPersistentContext(await mkdtemp(join(tmpdir(), "sc-ai-")), {
   viewport: { width: 390, height: 844 },
+  ...(process.env.AI_CHECK_CHANNEL ? { channel: process.env.AI_CHECK_CHANNEL } : {}),
 });
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 page.on("pageerror", (e) => console.log("PAGEERROR", e.message));
@@ -57,22 +59,31 @@ for (const [i, q] of QUESTIONS.entries()) {
   }
   const t0 = Date.now();
   await page.getByRole("button", { name: /Write a reflection/ }).click();
-  await page
-    .waitForFunction(
-      () => {
-        const t = document.body.innerText;
-        return /Written on this phone/.test(t) && !/Stop$/m.test(t)
-          ? true
-          : /could not write|not downloaded/i.test(t);
-      },
-      null,
-      { timeout: 300000, polling: 1000 },
-    )
-    .catch(() => console.log("timeout"));
+  // Notes when each phase ends: opening the model (first question only), reading the prompt,
+  // then writing until the Stop button goes away.
+  let opened = t0;
+  let read = t0;
+  for (;;) {
+    const now = Date.now();
+    const text = await page.evaluate(() => document.body.innerText);
+    if (/Opening the AI/.test(text)) opened = now;
+    if (/Reading the verses/.test(text)) read = now;
+    const writing = await page.getByRole("button", { name: /^Stop$/ }).isVisible();
+    if (/could not write|not downloaded/i.test(text)) break;
+    if (/Written on this phone/.test(text) && !writing) break;
+    if (now - t0 > 600000) {
+      console.log("timeout");
+      break;
+    }
+    await page.waitForTimeout(250);
+  }
+  read = Math.max(read, opened);
   await page.waitForTimeout(1500);
   const card = await page.locator("section.card-surface").first().innerText();
   const verses = await page.locator("text=Verses used").locator("..").innerText();
-  const out = `${q}\n${((Date.now() - t0) / 1000).toFixed(0)} s\n${card}\n${verses}`;
+  const sec = (a, b) => ((b - a) / 1000).toFixed(0);
+  const timing = `open ${sec(t0, opened)} s, read ${sec(opened, read)} s, write ${sec(read, Date.now())} s`;
+  const out = `${q}\n${timing}\n${card}\n${verses}`;
   results.push(out);
   console.log(`\n===== ${out}`);
 }

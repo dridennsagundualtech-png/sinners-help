@@ -11,6 +11,8 @@ import { useSyncExternalStore } from "react";
 import { readLocal, writeLocal } from "@/lib/storage";
 import { bookById, BOOKS } from "@/data/books";
 import { t } from "@/lib/lang";
+import { getSource } from "./source";
+import { spanOf } from "./retrieve";
 
 export const AI_MODEL = {
   id: "smollm2-360m-instruct-q4km",
@@ -234,7 +236,11 @@ export async function unloadModel() {
   if (e) await (await e.catch(() => null))?.exit();
 }
 
-const N_PREDICT = 260;
+/** Longest reflection, in tokens (3 to 5 short sentences need about 120). */
+export const N_PREDICT = 200;
+/** How many of the retrieved passages the AI reads: fewer means a faster answer on a phone. */
+export const REFLECTION_PASSAGES = 3;
+export const SAMPLING = { temp: 0.35, top_p: 0.9, top_k: 40, penalty_repeat: 1.15 };
 
 export const SYSTEM_PROMPT = [
   "You are a faithful Catholic spiritual companion inside the Sinner's Cure app.",
@@ -244,6 +250,7 @@ export const SYSTEM_PROMPT = [
   "Always end by listing the exact verse references you used so they can be tapped.",
   "When appropriate, gently point the user toward Confession, the Rosary, or trust in Divine Mercy.",
   "Write in English, in 3 to 5 short sentences, speaking to the person as 'you'.",
+  "Say in your own words what the verses mean for the person's situation. Do not copy the verses out.",
 ].join("\n");
 
 export interface ContextPassage {
@@ -253,26 +260,94 @@ export interface ContextPassage {
   text: string;
 }
 
+export interface ChatTurn {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+/** One worked example, so the small model sees what a good answer looks like. */
+const EXAMPLE = {
+  question: "I keep losing my temper with my family.",
+  passages: [
+    {
+      key: "EPH.4.26",
+      ref: "Ephesians 4:26",
+      text: "“Be angry, but do not be willing to sin.” Do not let the sun set over your anger.",
+    },
+    {
+      key: "JAS.1.19-20",
+      ref: "James 1:19-20",
+      text: "You know this, my most beloved brothers. So let every man be quick to listen, but slow to speak and slow to anger. For the anger of man does not accomplish the justice of God.",
+    },
+    {
+      key: "PRO.15.1",
+      ref: "Proverbs 15:1",
+      text: "A mild response shatters anger. But a harsh word stirs up fury.",
+    },
+  ],
+  practices: ["Examination of conscience", "Confession"],
+  answer: [
+    "Feeling angry is not itself a sin; Ephesians 4:26 asks you not to let anger lead you into sin or stay with you past sunset.",
+    "James 1:19-20 gives you something to do when it rises: listen first, speak slowly, and remember that anger does not bring about what God wants.",
+    "Proverbs 15:1 shows why this matters at home, because a mild answer calms a quarrel that a harsh word would feed.",
+    "When you fail, ask your family's forgiveness and bring it to Confession; God is patient with you while you learn.",
+    "\nVerses: Ephesians 4:26; James 1:19-20; Proverbs 15:1",
+  ].join(" "),
+};
+
 export function buildPrompt(
   question: string,
   passages: ContextPassage[],
   practices: string[],
-  maxWords = 70,
+  maxWords = 55,
 ): string {
-  const verses = passages
-    .map((p, i) => {
-      const words = p.text.split(/\s+/);
-      const text = words.length > maxWords ? `${words.slice(0, maxWords).join(" ")}…` : p.text;
-      return `[${i + 1}] ${p.ref}: "${text}"`;
-    })
-    .join("\n");
+  const verses = passages.map((p) => {
+    const words = p.text.split(/\s+/);
+    const text = words.length > maxWords ? `${words.slice(0, maxWords).join(" ")}…` : p.text;
+    return `${p.ref}: "${text}"`;
+  });
   return [
+    `My situation: ${question.trim()}`,
+    "",
     "Bible verses:",
-    verses,
-    practices.length ? `\nPractices the app can open: ${practices.join("; ")}.` : "",
-    `\nMy situation: ${question.trim()}`,
-    "\nWrite a short reflection for me based only on these verses. End with a line that starts with 'Verses:' and lists the references you used.",
+    ...verses,
+    ...(practices.length ? ["", `Practices the app can open: ${practices.join("; ")}.`] : []),
+    "",
+    "Write a short reflection for me from these verses, in your own words. End with a line that starts with 'Verses:' and lists the references you used.",
   ].join("\n");
+}
+
+/** The conversation the model reads: the rules, one worked example, then this question. */
+export function reflectionChat(
+  question: string,
+  passages: ContextPassage[],
+  practices: string[],
+  { maxWords = 55, example = true }: { maxWords?: number; example?: boolean } = {},
+): ChatTurn[] {
+  return [
+    { role: "system", content: SYSTEM_PROMPT },
+    ...(example
+      ? ([
+          {
+            role: "user",
+            content: buildPrompt(EXAMPLE.question, EXAMPLE.passages, EXAMPLE.practices),
+          },
+          { role: "assistant", content: EXAMPLE.answer },
+        ] as const)
+      : []),
+    { role: "user", content: buildPrompt(question, passages, practices, maxWords) },
+  ];
+}
+
+/** The first passages found, with their Catholic Public Domain Version text, for the model. */
+export async function reflectionContext(keys: string[]): Promise<ContextPassage[]> {
+  const out: ContextPassage[] = [];
+  for (const key of keys.slice(0, REFLECTION_PASSAGES)) {
+    const [book, ch, from, , to] = spanOf(key);
+    const chapter = (await getSource().book(book))[ch - 1] ?? [];
+    out.push({ key, ref: refOfKey(key), text: chapter.slice(from - 1, to).join(" ") });
+  }
+  return out;
 }
 
 const BOOK_NAMES = [
@@ -305,37 +380,83 @@ export function referencesIn(text: string): { book: string; ch: number; v: numbe
   return out;
 }
 
+/** The model's own list of references, which the app replaces with tappable ones. */
+const LIST = /\n\s*(?:bible\s+)?(?:verses?|references?|sources?)(?:\s+used)?\s*:/i;
+const LABEL = /^\s*(?:bible\s+)?(?:verses?|references?)\s*:\s*/i;
+
+/** Whether the model has finished the reflection and started listing references. */
+export const endsReflection = (text: string) => LIST.test(text.trimStart());
+
+const words = (s: string) =>
+  s
+    .replace(REF, " ")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+
+/** Share of the words that are part of a run of 4 or more words copied from the verses. */
+function copiedShare(w: string[], grams: Set<string>): number {
+  if (w.length < 4) return 0;
+  const hit = new Array<boolean>(w.length).fill(false);
+  for (let i = 0; i + 4 <= w.length; i++)
+    if (grams.has(w.slice(i, i + 4).join(" "))) hit.fill(true, i, i + 4);
+  return hit.filter(Boolean).length / w.length;
+}
+
 export interface CheckedReflection {
   text: string;
   /** Keys of the given passages the reflection referred to. */
   used: string[];
   /** Sentences removed because they cited verses that were not given. */
   removed: number;
+  /** Sentences removed because they only copied a verse out. */
+  copied: number;
 }
 
 /**
- * Keeps the reflection inside the given verses: drops the model's own "Verses:" list (the app shows
- * the real one), removes any sentence that cites a verse it was not given, and notes which given
- * passages it used.
+ * Keeps the reflection inside the given verses: drops the model's own reference list (the app shows
+ * the real one), removes any sentence that cites a verse it was not given or only copies a verse
+ * out, and notes which given passages it used. An answer that is mostly copied comes back empty.
  */
-export function checkReflection(raw: string, passages: { key: string }[]): CheckedReflection {
+export function checkReflection(
+  raw: string,
+  passages: { key: string; text?: string }[],
+): CheckedReflection {
   const inside = (r: { book: string; ch: number; v: number }) =>
     passages.find((p) => {
       const [b, c, vs = ""] = p.key.split(".");
       const [a = "0", z] = vs.split("-");
       return b === r.book && Number(c) === r.ch && r.v >= Number(a) && r.v <= Number(z ?? a);
     });
-  const body = raw
-    .replace(/<\|[^|]*\|>/g, "")
-    .split(/\n\s*(?:verses?|references?|sources?)\s*(?:used)?\s*:/i)[0]!
+  const grams = new Set<string>();
+  for (const p of passages) {
+    const w = words(p.text ?? "");
+    for (let i = 0; i + 4 <= w.length; i++) grams.add(w.slice(i, i + 4).join(" "));
+  }
+  const body = (
+    raw
+      .replace(/<\|[^|]*\|>/g, "")
+      .trimStart()
+      .split(LIST)[0] ?? ""
+  )
+    .replace(LABEL, "")
+    .replace(/\[\d+\]\s*/g, "")
+    .replace(/(^|\s)\d\)\s+/g, "$1")
     .trim();
   const used = new Set<string>();
   let removed = 0;
+  let copied = 0;
   const sentences = body.match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g) ?? [];
   const kept = sentences.filter((s) => {
     const refs = referencesIn(s);
     if (refs.some((r) => !inside(r))) {
       removed++;
+      return false;
+    }
+    const w = words(s);
+    if (w.length >= 8 && copiedShare(w, grams) >= 0.8) {
+      copied++;
       return false;
     }
     for (const r of refs) used.add(inside(r)!.key);
@@ -345,7 +466,9 @@ export function checkReflection(raw: string, passages: { key: string }[]): Check
     const p = inside(r);
     if (p) used.add(p.key);
   }
-  return { text: kept.join("").replace(/\s+/g, " ").trim(), used: [...used], removed };
+  const text = kept.join("").replace(/\s+/g, " ").trim();
+  const mostlyCopied = copiedShare(words(text), grams) > 0.5;
+  return { text: mostlyCopied ? "" : text, used: [...used], removed, copied };
 }
 
 /** Writes a reflection, calling `onText` as it grows. Returns the checked result. */
@@ -370,29 +493,44 @@ export async function writeReflection(
   }
   const state = readLocal<AiState | null>(STATE_KEY, null);
   set({ kind: "ready", bytes: state?.bytes ?? 0 });
-  // Fit the prompt in the context window: shorten the verses, then use fewer passages.
-  const room = w.getLoadedContextInfo().n_ctx - N_PREDICT - 64;
-  let use = passages;
-  let words = 70;
-  let prompt = buildPrompt(question, use, practices, words);
-  while ((await w.tokenize(SYSTEM_PROMPT + prompt)).length > room) {
-    if (words > 25) words = Math.floor(words * 0.6);
+  // Fit the prompt in the context window: shorten the verses, use fewer passages, and only as a
+  // last resort leave out the worked example.
+  const room = w.getLoadedContextInfo().n_ctx - N_PREDICT - 16;
+  let use = passages.slice(0, REFLECTION_PASSAGES);
+  let maxWords = 55;
+  let example = true;
+  const format = () =>
+    w.formatChat(reflectionChat(question, use, practices, { maxWords, example }), true);
+  let prompt = await format();
+  while ((await w.tokenize(prompt, true)).length > room) {
+    if (maxWords > 25) maxWords = Math.floor(maxWords * 0.7);
     else if (use.length > 1) use = use.slice(0, -1);
+    else if (example) example = false;
     else break;
-    prompt = buildPrompt(question, use, practices, words);
+    prompt = await format();
   }
-  const raw = await w.createChatCompletion(
-    [
-      { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: prompt },
-    ],
-    {
+  // Stops at the model's own list of references, or when the person presses Stop.
+  const stop = new AbortController();
+  const onAbort = () => stop.abort();
+  signal?.addEventListener("abort", onAbort);
+  let raw = "";
+  try {
+    // The rules and the example are the same every time, so the model reuses them (useCache).
+    await w.createCompletion(prompt, {
       nPredict: N_PREDICT,
-      sampling: { temp: 0.35, top_p: 0.9, top_k: 40, penalty_repeat: 1.15 },
-      onNewToken: (_t, _p, text) => onText(checkReflection(text, use).text || text),
-      ...(signal ? { abortSignal: signal } : {}),
-    },
-  );
+      useCache: true,
+      sampling: SAMPLING,
+      abortSignal: stop.signal,
+      onNewToken: (_t, _p, text) => {
+        raw = text;
+        if (endsReflection(text)) stop.abort();
+        else onText(checkReflection(text, use).text);
+      },
+    });
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
+  }
+  if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
   return checkReflection(raw, use);
 }
 

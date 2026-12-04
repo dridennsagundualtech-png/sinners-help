@@ -14,7 +14,7 @@ import { Btn, IconBtn, List, Page, Section, Switch } from "@/components/app-ui";
 import { PassageView, spanLabel } from "@/components/counsel-parts";
 import { VerseActions } from "@/components/verse-actions";
 import { COUNSEL_TOPICS } from "@/data/counsel-topics";
-import { passageText, refLabel } from "@/data/bible";
+import { refLabel } from "@/data/bible";
 import type { MysterySetId } from "@/data/rosary";
 import { warmUpEncoder } from "@/lib/counsel/embedder";
 import { warmUpKeywords } from "@/lib/counsel/keyword";
@@ -40,6 +40,7 @@ import {
   checkModel,
   deleteModel,
   downloadModel,
+  reflectionContext,
   useAiStatus,
   writeReflection,
 } from "@/lib/counsel/llm";
@@ -420,21 +421,7 @@ function Reflection({ current }: { current: Current }) {
     setLive("");
     abort.current = new AbortController();
     try {
-      const spans = current.passages.slice(0, 4).map((p) => p.span);
-      const verses = await passageText(spans, "cpdv");
-      const context = current.passages.slice(0, 4).map((p) => ({
-        key: p.key,
-        ref: spanLabel(p.span),
-        text: verses
-          .filter(
-            (v) =>
-              v.key.startsWith(`${p.span[0]}.${p.span[1]}.`) &&
-              v.v >= p.span[2] &&
-              v.v <= p.span[4],
-          )
-          .map((v) => v.text)
-          .join(" "),
-      }));
+      const context = await reflectionContext(current.passages.map((p) => p.key));
       const topics = current.entry.topicIds
         .map((tid) => COUNSEL_TOPICS.find((x) => x.id === tid))
         .filter((x) => !!x);
@@ -489,6 +476,14 @@ function Reflection({ current }: { current: Current }) {
             {t("Reflection", "Pagninilay")}
             {TL ? " (sa Ingles)" : ""}
           </h3>
+          {writing && !text && (
+            <p className="mt-1 text-muted-foreground">
+              {t(
+                "Reading the verses and your question… on a phone this can take a minute or two.",
+                "Binabasa ang mga talata at ang iyong tanong… sa telepono, maaaring umabot ito ng isa o dalawang minuto.",
+              )}
+            </p>
+          )}
           <p className="mt-1 font-serif text-[1.2rem] leading-relaxed" aria-live="polite">
             {text}
             {writing && (
