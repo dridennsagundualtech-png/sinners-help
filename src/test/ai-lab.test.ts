@@ -35,8 +35,8 @@ const QUESTIONS = [
 ];
 const VARIANTS = [
   { name: "app", words: VERSE_WORDS, temp: SAMPLING.temp },
-  { name: "verses cut at 35 words", words: 35, temp: SAMPLING.temp },
-  { name: "temp 0.2", words: VERSE_WORDS, temp: 0.2 },
+  { name: "verses cut at 55 words", words: 55, temp: SAMPLING.temp },
+  { name: "temp 0.5", words: VERSE_WORDS, temp: 0.5 },
 ];
 
 /** SmolLM2's chat template (ChatML), as llama.cpp applies it in the app. */

@@ -1,6 +1,6 @@
 /**
  * Optional written reflection by a small language model that runs on the phone (llama.cpp in
- * WebAssembly, via wllama). The model (SmolLM2-360M-Instruct, about 270 MB) is downloaded once
+ * WebAssembly, via wllama). The model (SmolLM2-360M-Instruct, Q4_0, about 220 MB) is downloaded once
  * from Hugging Face into Cache Storage ("sc-ai-models"); after that nothing goes online.
  * The model only sees the question and the retrieved verses, and the app checks every reference
  * it writes against those verses. Without the model, Ask Scripture still works (retrieval only).
@@ -15,14 +15,18 @@ import { getSource } from "./source";
 import { spanOf } from "./retrieve";
 
 export const AI_MODEL = {
-  id: "smollm2-360m-instruct-q4km",
+  id: "smollm2-360m-instruct-q4_0",
   name: "SmolLM2 360M Instruct",
   license: "Apache-2.0, Hugging Face",
-  approxMB: 270,
-  /** Tried in order until one answers. */
+  approxMB: 220,
+  /**
+   * Tried in order until one answers. Q4_0 because it is the fastest in WebAssembly: in Chrome on
+   * one thread it read the prompt 1.6 times as fast as Q4_K_M and wrote 1.4 times as fast
+   * (sinners-cure-ai-bench.yml), and it is the smallest file.
+   */
   urls: [
-    "https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/main/SmolLM2-360M-Instruct-Q4_K_M.gguf",
-    "https://huggingface.co/QuantFactory/SmolLM2-360M-Instruct-GGUF/resolve/main/SmolLM2-360M-Instruct.Q4_K_M.gguf",
+    "https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/main/SmolLM2-360M-Instruct-Q4_0.gguf",
+    "https://huggingface.co/QuantFactory/SmolLM2-360M-Instruct-GGUF/resolve/main/SmolLM2-360M-Instruct.Q4_0.gguf",
     "https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct-GGUF/resolve/main/smollm2-360m-instruct-q8_0.gguf",
   ],
 };
@@ -245,7 +249,7 @@ export const REFLECTION_PASSAGES = 3;
 /** Most tokens the model may write to finish one sentence. */
 export const CLAUSE_TOKENS = 48;
 /** Longest verse text the model reads, in words (each word costs time on a phone). */
-export const VERSE_WORDS = 55;
+export const VERSE_WORDS = 35;
 export const SAMPLING = { temp: 0.35, top_p: 0.9, top_k: 40, penalty_repeat: 1.15 };
 
 export const SYSTEM_PROMPT = [
