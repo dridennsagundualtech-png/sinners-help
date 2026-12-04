@@ -8,11 +8,13 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 
 const base = process.argv[2] ?? "http://127.0.0.1:4173";
+// Questions that match none of the prepared situations: those are answered with checked notes
+// and never reach the AI.
 const QUESTIONS = [
-  "I'm struggling with the sin of lust",
-  "How do I forgive someone who hurt me deeply?",
-  "I'm anxious about the future",
-  "My prayer feels dry and God feels far away",
+  "I feel useless at work and nobody notices me",
+  "I failed my exams and my parents are disappointed in me",
+  "My best friend stopped talking to me",
+  "I want to be kinder to my little brother",
 ];
 
 // A normal (persistent) profile: a private profile caps storage below the model's size.
@@ -33,29 +35,37 @@ await page.evaluate(() =>
 );
 await page.reload({ waitUntil: "networkidle" });
 
+// The AI is downloaded in Settings (Ask Scripture: privacy and AI → Small AI).
+{
+  const t0 = Date.now();
+  await page.goto(`${base}/#/more/settings`, { waitUntil: "networkidle" });
+  const card = page.locator("div.rounded-xl", { hasText: "Small AI" });
+  await card.getByRole("button", { name: /Download/ }).click();
+  for (;;) {
+    const text = await card.innerText();
+    if (/Downloaded/.test(text)) break;
+    const mb = /(\d+) \/ (\d+) MB/.exec(text);
+    console.log(
+      `download: ${mb ? `${mb[1]} of ${mb[2]} MB` : text.replace(/\s+/g, " ").slice(-200)}`,
+    );
+    if (/Try again/.test(text) || Date.now() - t0 > 900000) throw new Error("download failed");
+    await page.waitForTimeout(10000);
+  }
+  console.log(
+    `download ${(Date.now() - t0) / 1000} s`,
+    await page.evaluate(() => localStorage.getItem("sc.ai")),
+  );
+}
+
 const results = [];
-for (const [i, q] of QUESTIONS.entries()) {
+for (const q of QUESTIONS) {
   await page.goto(`${base}/#/counsel`, { waitUntil: "networkidle" });
   await page.locator("textarea").fill(q);
   await page.locator("form button[type=submit]").click();
   await page.getByText("What Scripture says").waitFor({ timeout: 60000 });
-  if (i === 0) {
-    const t0 = Date.now();
-    await page.getByRole("button", { name: /Download the AI/ }).click();
-    for (;;) {
-      if (await page.getByRole("button", { name: /Write a reflection/ }).isVisible()) break;
-      const text = await page.locator("section.card-surface").first().innerText();
-      const mb = /(\d+) \/ (\d+) MB/.exec(text);
-      console.log(
-        `download: ${mb ? `${mb[1]} of ${mb[2]} MB` : text.replace(/\s+/g, " ").slice(-200)}`,
-      );
-      if (/Try again/.test(text) || Date.now() - t0 > 900000) throw new Error("download failed");
-      await page.waitForTimeout(10000);
-    }
-    console.log(
-      `download ${(Date.now() - t0) / 1000} s`,
-      await page.evaluate(() => localStorage.getItem("sc.ai")),
-    );
+  if (!(await page.getByRole("button", { name: /Write a reflection/ }).isVisible())) {
+    console.log(`"${q}": answered with checked notes, no AI`);
+    continue;
   }
   const t0 = Date.now();
   await page.getByRole("button", { name: /Write a reflection/ }).click();
