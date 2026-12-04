@@ -42,6 +42,7 @@ Every key starts with `sc.`. Keys added by Ask Scripture:
 | `sc.counsel` | Ask Scripture history: `[{ id, at, question, topicIds, passages, reflection?, saved? }]`, newest first, at most 50 unsaved |
 | `sc.counselPrefs` | `{ keep, autoReflect }`: keep questions on the phone; write AI reflections automatically |
 | `sc.ai` | The downloaded AI model: `{ model, bytes, downloadedAt, source }` (the .gguf itself is in Cache Storage `sc-ai-models`) |
+| `sc.nativeAi` | The larger AI from Settings: `{ enabled }` (the .gguf itself is in the Android app's private files, `files/models/`, not in localStorage) |
 
 Existing keys are unchanged: `sc.settings`, `sc.translation`, `sc.highlights`, `sc.bookmarks`, `sc.notes`, `sc.bible.last`,
 `sc.rosary`, `sc.chaplet`, `sc.confession`, `sc.path`, `sc.prayedDays`, `sc.plans`, `sc.intentions`, `sc.resolution`, and others.

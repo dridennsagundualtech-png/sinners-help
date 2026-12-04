@@ -19,6 +19,7 @@ import type { MysterySetId } from "@/data/rosary";
 import { warmUpEncoder } from "@/lib/counsel/embedder";
 import { warmUpKeywords } from "@/lib/counsel/keyword";
 import { detectCrisis, relatedFor, retrieve, spanOf, type Passage } from "@/lib/counsel/retrieve";
+import { useNativeAi, writeNativeReflection } from "@/lib/counsel/native-ai";
 import {
   CRISIS_HELP,
   counselActions,
@@ -414,6 +415,10 @@ function Reflection({ current }: { current: Current }) {
   const [note, setNote] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const started = useRef(false);
+  const nat = useNativeAi();
+  // The larger AI from Settings, when turned on and downloaded; else the small one.
+  const big = nat.prefs.enabled && nat.status.kind === "ready";
+  const ready = big || status.kind === "ready";
   const checked = useMemo(
     () =>
       notesReflection(
@@ -435,7 +440,7 @@ function Reflection({ current }: { current: Current }) {
         .map((tid) => COUNSEL_TOPICS.find((x) => x.id === tid))
         .filter((x) => !!x);
       const practices = counselActions(topics).map((a) => a.label);
-      const out = await writeReflection(
+      const out = await (big ? writeNativeReflection : writeReflection)(
         current.entry.question,
         context,
         practices,
@@ -465,12 +470,12 @@ function Reflection({ current }: { current: Current }) {
   };
 
   useEffect(() => {
-    if (!checked && !started.current && !stored && status.kind === "ready" && prefs.autoReflect) {
+    if (!checked && !started.current && !stored && ready && prefs.autoReflect) {
       started.current = true;
       void write();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status.kind]);
+  }, [ready]);
 
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -490,7 +495,7 @@ function Reflection({ current }: { current: Current }) {
         </p>
       </div>
     );
-  if (!aiSupported()) return null;
+  if (!aiSupported() && !big) return null;
   const text = live ?? stored;
 
   return (
@@ -519,10 +524,15 @@ function Reflection({ current }: { current: Current }) {
             )}
           </p>
           <p className="mt-2 text-[0.88rem] text-muted-foreground">
-            {t(
-              "Written on this phone by a small AI from the verses below only. It can make mistakes: the verses are exact, the reflection may not be. It is not a priest or a doctor.",
-              "Isinulat sa teleponong ito ng maliit na AI mula lamang sa mga talata sa ibaba. Maaari itong magkamali: eksakto ang mga talata, ang pagninilay ay maaaring hindi. Hindi ito pari o doktor.",
-            )}
+            {big
+              ? t(
+                  "Written on this phone by the larger offline AI from the verses below only. It can make mistakes: the verses are exact, the reflection may not be. It is not a priest or a doctor.",
+                  "Isinulat sa teleponong ito ng mas malaking offline AI mula lamang sa mga talata sa ibaba. Maaari itong magkamali: eksakto ang mga talata, ang pagninilay ay maaaring hindi. Hindi ito pari o doktor.",
+                )
+              : t(
+                  "Written on this phone by a small AI from the verses below only. It can make mistakes: the verses are exact, the reflection may not be. It is not a priest or a doctor.",
+                  "Isinulat sa teleponong ito ng maliit na AI mula lamang sa mga talata sa ibaba. Maaari itong magkamali: eksakto ang mga talata, ang pagninilay ay maaaring hindi. Hindi ito pari o doktor.",
+                )}
           </p>
         </>
       )}
@@ -531,7 +541,7 @@ function Reflection({ current }: { current: Current }) {
           <Square className="size-4" aria-hidden /> {t("Stop", "Itigil")}
         </Btn>
       )}
-      {status.kind === "loading" && (
+      {!big && status.kind === "loading" && (
         <p className="mt-2 text-muted-foreground">
           {t(
             "Opening the AI… the first time takes a little while.",
@@ -540,7 +550,7 @@ function Reflection({ current }: { current: Current }) {
         </p>
       )}
       {note && <p className="mt-2 text-[0.95rem] text-muted-foreground">{note}</p>}
-      {!writing && !stored && status.kind === "ready" && (
+      {!writing && !stored && ready && (
         <Btn variant="outline" className="mt-1" onClick={() => void write()}>
           {t(
             "Write a reflection with the offline AI",
@@ -548,9 +558,10 @@ function Reflection({ current }: { current: Current }) {
           )}
         </Btn>
       )}
-      {(status.kind === "none" || status.kind === "downloading" || status.kind === "error") && (
-        <AiDownloadCard />
-      )}
+      {!big &&
+        (status.kind === "none" || status.kind === "downloading" || status.kind === "error") && (
+          <AiDownloadCard />
+        )}
     </div>
   );
 }

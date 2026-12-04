@@ -33,3 +33,4 @@ dist-ssr
 
 # Downloaded by scripts/fetch-models.sh
 public/models/
+android/app/src/main/cpp/llama.cpp

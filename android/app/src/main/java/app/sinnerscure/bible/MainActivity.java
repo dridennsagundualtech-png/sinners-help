@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(WidgetBridgePlugin.class);
         registerPlugin(NaturalVoicePlugin.class);
+        registerPlugin(LocalAiPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

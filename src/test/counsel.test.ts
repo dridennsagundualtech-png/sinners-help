@@ -242,3 +242,22 @@ describe("checked verse notes", () => {
     expect(notesReflection(["anxiety"], ["LUK.12.22"])).toBeNull();
   });
 });
+
+import { chatml, NATIVE_MODEL } from "@/lib/counsel/native-ai";
+
+describe("larger AI", () => {
+  it("formats the chat as Qwen2.5 expects", () => {
+    expect(
+      chatml([
+        { role: "system", content: "S" },
+        { role: "user", content: "U" },
+      ]),
+    ).toBe(
+      "<|im_start|>system\nS<|im_end|>\n<|im_start|>user\nU<|im_end|>\n<|im_start|>assistant\n",
+    );
+  });
+  it("has a safe file name and https sources", () => {
+    expect(NATIVE_MODEL.file).toMatch(/^[A-Za-z0-9._-]+\.gguf$/);
+    for (const s of NATIVE_MODEL.sources) expect(s.url).toMatch(/^https:\/\/huggingface\.co\//);
+  });
+});
