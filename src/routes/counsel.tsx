@@ -248,6 +248,10 @@ function Answer({ current }: { current: Current }) {
     };
   }, [passages, topics]);
   const crisis = detectCrisis(entry.question);
+  const [cprefs] = useCounselPrefs();
+  const aiReady = useAiReady();
+  // Prepared answers can be turned off in Settings, but are still shown while no AI is downloaded.
+  const prepared = cprefs.prepared || !aiReady;
   const [sel, setSel] = useState<{ key: string; text: string } | null>(null);
   const [deeper, setDeeper] = useState<string[] | null>(null);
   const [open, setOpen] = useState(false);
@@ -284,13 +288,13 @@ function Answer({ current }: { current: Current }) {
       {crisis && <CrisisCard />}
 
       <section className="card-surface mt-5 p-5">
-        {topics.length > 0 && (
+        {prepared && topics.length > 0 && (
           <h2 className="rubric">
             {topics.map((x) => (TL ? x.title.tl : x.title.en)).join(" · ")}
           </h2>
         )}
-        <p className="mt-1 text-[1.05rem]">{counselText(topics)}</p>
-        <Reflection current={current} />
+        {prepared && <p className="mt-1 text-[1.05rem]">{counselText(topics)}</p>}
+        <Reflection current={current} prepared={prepared} />
       </section>
 
       <h2 className="mt-8 font-serif text-[1.5rem] font-semibold">
@@ -481,7 +485,14 @@ function ReflectionText({ text }: { text: string }) {
   );
 }
 
-function Reflection({ current }: { current: Current }) {
+/** Whether an offline AI can write: the larger one from Settings when turned on, or the small one. */
+function useAiReady(): boolean {
+  const status = useAiStatus();
+  const nat = useNativeAi();
+  return (nat.prefs.enabled && nat.status.kind === "ready") || status.kind === "ready";
+}
+
+function Reflection({ current, prepared }: { current: Current; prepared: boolean }) {
   const status = useAiStatus();
   const [prefs] = useCounselPrefs();
   const [history] = useCounselHistory();
@@ -497,11 +508,13 @@ function Reflection({ current }: { current: Current }) {
   const ready = big || status.kind === "ready";
   const checked = useMemo(
     () =>
-      notesReflection(
-        current.entry.topicIds,
-        current.passages.map((p) => p.key),
-      ),
-    [current],
+      prepared
+        ? notesReflection(
+            current.entry.topicIds,
+            current.passages.map((p) => p.key),
+          )
+        : null,
+    [current, prepared],
   );
 
   const write = async () => {
@@ -551,7 +564,7 @@ function Reflection({ current }: { current: Current }) {
       void write();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
+  }, [ready, checked]);
 
   useEffect(() => () => abort.current?.abort(), []);
 

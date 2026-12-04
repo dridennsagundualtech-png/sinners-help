@@ -244,6 +244,15 @@ export function AskScriptureSettings() {
           checked={prefs.autoReflect}
           onChange={(v) => setPrefs({ autoReflect: v })}
         />
+        <Switch
+          label={t("Use prepared answers", "Gamitin ang mga nakahandang sagot")}
+          detail={t(
+            "For common situations (guilt, anxiety, grief and others), show the answer written and checked beforehand. Turn off to let the AI answer every question.",
+            "Sa mga karaniwang sitwasyon (pagkakasala, pag-aalala, pagdadalamhati at iba pa), ipakita ang sagot na isinulat at sinuri na. I-off para AI ang sumagot sa bawat tanong.",
+          )}
+          checked={prefs.prepared}
+          onChange={(v) => setPrefs({ prepared: v })}
+        />
       </List>
       {history.length > 0 && (
         <Btn variant="outline" className="mt-3" onClick={() => clearCounsel(false)}>

@@ -326,3 +326,11 @@ describe("practices from the verses", () => {
     expect(new Set(out.map((x) => x.id)).size).toBe(out.length);
   });
 });
+
+describe("prepared answers switch", () => {
+  it("is on by default, also for people who saved their settings before it existed", async () => {
+    const { DEFAULT_COUNSEL_PREFS } = await import("@/lib/counsel/history");
+    expect(DEFAULT_COUNSEL_PREFS.prepared).toBe(true);
+    expect({ ...DEFAULT_COUNSEL_PREFS, ...{ keep: true, autoReflect: false } }.prepared).toBe(true);
+  });
+});

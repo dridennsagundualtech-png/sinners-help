@@ -1,7 +1,7 @@
 /**
  * Ask Scripture conversations, kept only on this phone (localStorage).
  *   sc.counsel       CounselEntry[], newest first, at most 50 (saved ones are never dropped)
- *   sc.counselPrefs  { keep, autoReflect }
+ *   sc.counselPrefs  { keep, autoReflect, prepared }
  */
 import { useLocal, readLocal, writeLocal } from "@/lib/storage";
 
@@ -23,11 +23,20 @@ export interface CounselPrefs {
   keep: boolean;
   /** Write an AI reflection automatically when the model is downloaded. */
   autoReflect: boolean;
+  /**
+   * Answer questions that match a prepared situation with its checked notes. Off: the AI writes
+   * for every question (the notes are still used while no AI is downloaded).
+   */
+  prepared: boolean;
 }
 
 export const COUNSEL_KEY = "sc.counsel";
 export const COUNSEL_PREFS_KEY = "sc.counselPrefs";
-export const DEFAULT_COUNSEL_PREFS: CounselPrefs = { keep: true, autoReflect: true };
+export const DEFAULT_COUNSEL_PREFS: CounselPrefs = {
+  keep: true,
+  autoReflect: true,
+  prepared: true,
+};
 const MAX = 50;
 
 export const useCounselHistory = () => useLocal<CounselEntry[]>(COUNSEL_KEY, []);
