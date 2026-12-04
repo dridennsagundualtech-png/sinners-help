@@ -29,7 +29,7 @@ export function useReminder(time: string, kind: keyof typeof MESSAGES) {
       writeLocal("sc.reminded", today);
       const msg = MESSAGES[kind];
       if (typeof Notification !== "undefined" && Notification.permission === "granted")
-        new Notification("Sinner's Cure", { body: msg, icon: "/favicon.ico" });
+        new Notification("Sinner's Help", { body: msg, icon: "/favicon.ico" });
       else toast(msg);
     };
     check();

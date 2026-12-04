@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Bookmark, ChevronDown, ChevronRight, Phone, Square, Trash2 } from "lucide-react";
+import { BookOpen, Bookmark, ChevronDown, ChevronRight, Phone, Square, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Btn, IconBtn, List, Page, Section } from "@/components/app-ui";
 import { PassageView, spanLabel } from "@/components/counsel-parts";
@@ -11,6 +11,7 @@ import { warmUpEncoder } from "@/lib/counsel/embedder";
 import { warmUpKeywords } from "@/lib/counsel/keyword";
 import { detectCrisis, relatedFor, retrieve, spanOf, type Passage } from "@/lib/counsel/retrieve";
 import { useNativeAi, writeNativeReflection } from "@/lib/counsel/native-ai";
+import { versePractices, type PracticeSuggestion } from "@/lib/counsel/practices";
 import {
   CRISIS_HELP,
   counselActions,
@@ -29,7 +30,11 @@ import {
   aiSupported,
   checkModel,
   reflectionContext,
+  referencesIn,
+  refOfKey,
+  refSegments,
   useAiStatus,
+  type WrittenRef,
   writeReflection,
 } from "@/lib/counsel/llm";
 import { writeLocal } from "@/lib/storage";
@@ -230,7 +235,18 @@ function Answer({ current }: { current: Current }) {
     () => entry.topicIds.map((tid) => COUNSEL_TOPICS.find((x) => x.id === tid)).filter((x) => !!x),
     [entry.topicIds],
   );
-  const actions = counselActions(topics);
+  const [actions, setActions] = useState<PracticeSuggestion[]>(() =>
+    counselActions(topics).map((a) => ({ ...a, why: "" })),
+  );
+  useEffect(() => {
+    let live = true;
+    void reflectionContext(passages.map((p) => p.key)).then((ctx) => {
+      if (live) setActions(versePractices(ctx, topics));
+    });
+    return () => {
+      live = false;
+    };
+  }, [passages, topics]);
   const crisis = detectCrisis(entry.question);
   const [sel, setSel] = useState<{ key: string; text: string } | null>(null);
   const [deeper, setDeeper] = useState<string[] | null>(null);
@@ -318,9 +334,14 @@ function Answer({ current }: { current: Current }) {
                 key={a.id}
                 type="button"
                 onClick={() => go(a)}
-                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left font-semibold"
+                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left"
               >
-                {a.label}
+                <span>
+                  <span className="block font-semibold">{a.label}</span>
+                  {a.why && (
+                    <span className="block text-[0.95rem] text-muted-foreground">{a.why}</span>
+                  )}
+                </span>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               </button>
             ))}
@@ -390,6 +411,76 @@ function Answer({ current }: { current: Current }) {
   );
 }
 
+/** A verse reference in a reflection, as a link that opens the Bible at that passage. */
+function RefLink({ at, children }: { at: WrittenRef; children: React.ReactNode }) {
+  return (
+    <Link
+      to="/bible"
+      search={{ book: at.book, ch: at.ch, v: at.v }}
+      className="font-semibold text-primary underline decoration-primary/40 underline-offset-4"
+    >
+      {children}
+    </Link>
+  );
+}
+
+/** The reflection's text with each verse reference tappable. */
+function RefText({ text }: { text: string }) {
+  return (
+    <>
+      {refSegments(text).map((seg, i) =>
+        "ref" in seg ? (
+          <RefLink key={i} at={seg.ref}>
+            {seg.text}
+          </RefLink>
+        ) : (
+          <span key={i}>{seg.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** The exact verses a reflection used, right under it, each opening the Bible reader. */
+function VersesUsed({ text }: { text: string }) {
+  const refs = referencesIn(text).filter(
+    (r, i, all) => all.findIndex((x) => x.book === r.book && x.ch === r.ch && x.v === r.v) === i,
+  );
+  if (!refs.length) return null;
+  return (
+    <div className="mt-3">
+      <p className="text-[0.9rem] font-semibold text-muted-foreground">
+        {t("Verses in this reflection", "Mga talata sa pagninilay na ito")}
+      </p>
+      <div className="mt-1.5 flex flex-wrap gap-2">
+        {refs.map((r) => (
+          <Link
+            key={`${r.book}.${r.ch}.${r.v}`}
+            to="/bible"
+            search={{ book: r.book, ch: r.ch, v: r.v }}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 font-medium text-primary"
+          >
+            <BookOpen className="size-4" aria-hidden />
+            {refOfKey(`${r.book}.${r.ch}.${r.to > r.v ? `${r.v}-${r.to}` : r.v}`)}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A reflection that is already written (checked notes). */
+function ReflectionText({ text }: { text: string }) {
+  return (
+    <>
+      <p className="mt-1 font-serif text-[1.2rem] leading-relaxed">
+        <RefText text={text} />
+      </p>
+      <VersesUsed text={text} />
+    </>
+  );
+}
+
 function Reflection({ current }: { current: Current }) {
   const status = useAiStatus();
   const [prefs] = useCounselPrefs();
@@ -424,7 +515,7 @@ function Reflection({ current }: { current: Current }) {
       const topics = current.entry.topicIds
         .map((tid) => COUNSEL_TOPICS.find((x) => x.id === tid))
         .filter((x) => !!x);
-      const practices = counselActions(topics).map((a) => a.label);
+      const practices = versePractices(context, topics).map((a) => a.label);
       const out = await (big ? writeNativeReflection : writeReflection)(
         current.entry.question,
         context,
@@ -471,7 +562,7 @@ function Reflection({ current }: { current: Current }) {
           {t("Reflection", "Pagninilay")}
           {TL ? " (sa Ingles)" : ""}
         </h3>
-        <p className="mt-1 font-serif text-[1.2rem] leading-relaxed">{checked}</p>
+        <ReflectionText text={checked} />
         <p className="mt-2 text-[0.88rem] text-muted-foreground">
           {t(
             "Written beforehand for these verses and checked against them. It is not a priest or a doctor.",
@@ -500,7 +591,7 @@ function Reflection({ current }: { current: Current }) {
             </p>
           )}
           <p className="mt-1 font-serif text-[1.2rem] leading-relaxed" aria-live="polite">
-            {text}
+            <RefText text={text} />
             {writing && (
               <span
                 className="ml-0.5 inline-block h-5 w-2 animate-pulse bg-primary align-middle"
@@ -508,6 +599,7 @@ function Reflection({ current }: { current: Current }) {
               />
             )}
           </p>
+          {!writing && <VersesUsed text={text} />}
           <p className="mt-2 text-[0.88rem] text-muted-foreground">
             {big
               ? t(

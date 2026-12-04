@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   BookHeart,
   Bookmark,
-  HandHeart,
   HeartHandshake,
   Info,
   ListChecks,
@@ -147,28 +146,18 @@ function MorePage() {
       </Section>
 
       <List className="mt-6">
-        <Link to="/more/support" className="block">
-          <Row
-            icon={<HandHeart className="size-5" aria-hidden />}
-            title={t("Support Sinner's Cure", "Suportahan ang Sinner's Cure")}
-            detail={t(
-              "No money needed: help Dualtech find trainees",
-              "Hindi pera ang kailangan: tulungan ang Dualtech na makahanap ng trainee",
-            )}
-          />
-        </Link>
         <Link to="/more/about" className="block">
           <Row
             icon={<Info className="size-5" aria-hidden />}
             title={t("About", "Tungkol")}
-            detail={t("Why I made Sinner's Cure", "Bakit ko ginawa ang Sinner's Cure")}
+            detail={t("Why I made Sinner's Help", "Bakit ko ginawa ang Sinner's Help")}
           />
         </Link>
       </List>
       <p className="mt-8 text-center text-[0.9rem] text-muted-foreground">
         {t(
-          "Sinner's Cure works without internet. Scripture: Douay-Rheims and Catholic Public Domain Version, both public domain.",
-          "Gumagana ang Sinner's Cure kahit walang internet. Kasulatan: Douay-Rheims at Catholic Public Domain Version, kapwa nasa pampublikong domain.",
+          "Sinner's Help works without internet. Scripture: Douay-Rheims and Catholic Public Domain Version, both public domain.",
+          "Gumagana ang Sinner's Help kahit walang internet. Kasulatan: Douay-Rheims at Catholic Public Domain Version, kapwa nasa pampublikong domain.",
         )}
       </p>
     </Page>

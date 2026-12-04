@@ -29,7 +29,7 @@ export function counselText(topics: CounselTopic[]): string {
 
 const ROSARY_SETS: MysterySetId[] = ["joyful", "sorrowful", "glorious", "luminous"];
 
-function actionFor(code: string): CounselAction | null {
+export function actionFor(code: string): CounselAction | null {
   const [kind, arg = ""] = code.split(":");
   switch (kind) {
     case "confession":

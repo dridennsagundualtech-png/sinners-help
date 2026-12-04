@@ -252,13 +252,18 @@ export const CLAUSE_TOKENS = 48;
 export const VERSE_WORDS = 35;
 export const SAMPLING = { temp: 0.35, top_p: 0.9, top_k: 40, penalty_repeat: 1.15 };
 
+/**
+ * The rules the model is given. Strict on purpose: it may only say what the verses given to it
+ * clearly say. The app also enforces this (checkReflection drops sentences that cite other
+ * verses, copy the verses out, or excuse sin) and always lists the verses used as links.
+ */
 export const SYSTEM_PROMPT = [
-  "You are a faithful Catholic spiritual companion inside the Sinner's Cure app.",
-  "You answer only from the Bible verses provided to you in the current context.",
-  "Never invent verses. Never add teachings that are not grounded in the given verses or the ordinary teaching of the Church.",
-  "Tone: gentle, clear, hopeful, never harsh or scrupulous.",
-  "Always end by listing the exact verse references you used so they can be tapped.",
-  "When appropriate, gently point the user toward Confession, the Rosary, or trust in Divine Mercy.",
+  "You are a gentle Catholic spiritual companion inside the Sinner's Help app.",
+  "Use ONLY the Bible verses given in the message. They are the only source you may use.",
+  "Never mention any other verse, book, story, saint or teaching. Never invent a verse.",
+  "Say only what the given verses clearly say. Do not add ideas, promises or rules that are not in them. If you are not sure a verse means something, do not say it.",
+  "Tone: gentle, clear and hopeful. Never harsh, frightening or scrupulous.",
+  "Suggest only the prayers listed in the message.",
   "Write in English, in 3 to 5 short sentences, speaking to the person as 'you'.",
   "Say in your own words what the verses mean for the person's situation. Do not copy the verses out.",
 ].join("\n");
@@ -293,7 +298,7 @@ export function buildPrompt(
     ...verses,
     ...(practices.length ? ["", `Prayers that may help: ${practices.join("; ")}.`] : []),
     "",
-    "Tell me in simple words what each verse means for my situation.",
+    "Using only these verses, tell me in simple words what each one means for my situation.",
   ].join("\n");
 }
 
@@ -350,6 +355,23 @@ export interface WrittenRef {
   to: number;
 }
 
+/** A reflection cut into plain text and the verse references written in it, to show as links. */
+export function refSegments(
+  text: string,
+): ({ text: string } | { text: string; ref: WrittenRef })[] {
+  const out: ({ text: string } | { text: string; ref: WrittenRef })[] = [];
+  let at = 0;
+  for (const m of text.matchAll(REF)) {
+    const ref = referencesIn(m[0])[0];
+    if (!ref || m.index === undefined) continue;
+    if (m.index > at) out.push({ text: text.slice(at, m.index) });
+    out.push({ text: m[0], ref });
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) out.push({ text: text.slice(at) });
+  return out;
+}
+
 /** Book and chapter:verse references written in a text, e.g. "Matthew 6:34". */
 export function referencesIn(text: string): WrittenRef[] {
   const out: WrittenRef[] = [];
@@ -399,7 +421,7 @@ function copiedShare(w: string[], grams: Set<string>): number {
  * sometimes repeats them), and ones saying something is not a sin, which it cannot judge.
  */
 const OFF_LIMITS =
-  /\bspeak to me\b|\bas 'you'|\b(?:the|this) app\b|sinner'?s cure|\bmy situation\b|\bsimple words\b|\bprayers that may help\b|\b(?:is|are|was|were)(?:\s+not|n't)\s+(?:itself\s+|always\s+|really\s+|a\s+)*sin(?:ful|s)?\b|\bnot a sin\b|\bno sin\b/i;
+  /\bspeak to me\b|\bas 'you'|\b(?:the|this) app\b|sinner'?s (?:cure|help)|\bmy situation\b|\bsimple words\b|\bprayers that may help\b|\b(?:is|are|was|were)(?:\s+not|n't)\s+(?:itself\s+|always\s+|really\s+|a\s+)*sin(?:ful|s)?\b|\bnot a sin\b|\bno sin\b|\bonly (?:the|these) (?:given )?verses\b|\b(?:the )?given verses\b|\bverses given\b/i;
 
 export interface CheckedReflection {
   text: string;

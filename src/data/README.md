@@ -1,4 +1,4 @@
-# Sinner's Cure content files
+# Sinner's Help content files
 
 All content ships inside the app; nothing is fetched from the internet.
 

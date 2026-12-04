@@ -1,4 +1,4 @@
-# Sinner's Cure
+# Sinner's Help
 
 A Catholic Bible and prayer app for Android that works fully offline.
 

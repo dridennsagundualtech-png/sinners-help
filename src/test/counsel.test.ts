@@ -189,8 +189,10 @@ describe("AI reflection checks", () => {
     );
     expect(p).toContain('Matthew 6:25-27: "Be not solicitous"');
     expect(p).toContain("My situation: I worry");
-    expect(p).toContain("what each verse means for my situation");
-    expect(SYSTEM_PROMPT).toContain("Never invent verses");
+    expect(p).toContain(
+      "Using only these verses, tell me in simple words what each one means for my situation.",
+    );
+    expect(SYSTEM_PROMPT).toContain("Use ONLY the Bible verses given");
     const chat = reflectionChat("I worry", [], []);
     expect(chat.map((m) => m.role)).toEqual(["system", "user"]);
     expect(chat.at(-1)?.content).toContain("My situation: I worry");
@@ -265,5 +267,62 @@ describe("larger AI", () => {
 describe("larger AI download", () => {
   it("checks every source against a SHA-256", () => {
     for (const s of NATIVE_MODEL.sources) expect(s.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+import { refSegments } from "@/lib/counsel/llm";
+import { versePractices } from "@/lib/counsel/practices";
+
+describe("tappable references", () => {
+  it("cuts a reflection into text and references", () => {
+    const segs = refSegments("Matthew 6:25-27 tells you that God cares. Psalm 23:1 too.");
+    expect(segs.map((s) => s.text)).toEqual([
+      "Matthew 6:25-27",
+      " tells you that God cares. ",
+      "Psalm 23:1",
+      " too.",
+    ]);
+    const first = segs[0];
+    expect(first && "ref" in first ? first.ref : null).toEqual({
+      book: "MAT",
+      ch: 6,
+      v: 25,
+      to: 27,
+    });
+  });
+});
+
+describe("practices from the verses", () => {
+  const anger = COUNSEL_TOPICS.filter((x) => x.id === "anger");
+  it("names the verse behind each suggestion", () => {
+    const out = versePractices(
+      [
+        {
+          ref: "Matthew 6:14-15",
+          text: "For if you will forgive men their sins, your heavenly Father also will forgive you your offenses.",
+        },
+        {
+          ref: "Matthew 5:28",
+          text: "But I say to you, that anyone who will have looked at a woman, so as to lust after her, has already committed adultery with her in his heart.",
+        },
+      ],
+      anger,
+    );
+    expect(out).toHaveLength(3);
+    expect(out[0]?.id).toBe("chaplet");
+    expect(out[0]?.why).toContain("Matthew 6:14-15");
+    expect(out[1]?.id).toBe("examen");
+    expect(out[1]?.why).toContain("Matthew 5:28");
+    expect(out[2]?.why).toBe("");
+  });
+  it("does not suggest the same practice twice", () => {
+    const out = versePractices(
+      [
+        { ref: "A 1:1", text: "forgive" },
+        { ref: "B 1:1", text: "forgive" },
+      ],
+      [],
+    );
+    expect(new Set(out.map((x) => x.id)).size).toBe(out.length);
   });
 });

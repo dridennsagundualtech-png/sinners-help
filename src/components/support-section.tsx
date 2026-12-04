@@ -1,6 +1,6 @@
 /**
  * "Give something back": no money, just tell people about Dualtech Training Center.
- * Shown on the Support page (More → Support) and on the About page.
+ * Shown on the About page.
  */
 import { ExternalLink, Share2 } from "lucide-react";
 import { Btn, btnClass } from "@/components/app-ui";

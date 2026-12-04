@@ -137,8 +137,8 @@ function SettingsPage() {
     setReminderState(
       r === "denied"
         ? t(
-            "Notifications are blocked. Allow them for Sinner's Cure in your phone's settings.",
-            "Naka-block ang mga notification. Payagan ang mga ito para sa Sinner's Cure sa settings ng iyong telepono.",
+            "Notifications are blocked. Allow them for Sinner's Help in your phone's settings.",
+            "Naka-block ang mga notification. Payagan ang mga ito para sa Sinner's Help sa settings ng iyong telepono.",
           )
         : "",
     );

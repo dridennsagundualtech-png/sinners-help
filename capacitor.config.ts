@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "app.sinnerscure.bible",
-  appName: "Sinners Cure",
+  appName: "Sinners Help",
   webDir: "dist",
   android: {
     allowMixedContent: false,

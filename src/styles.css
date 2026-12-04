@@ -10,7 +10,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Sinner's Cure: a pocket missal.
+ * Sinner's Help: a pocket missal.
  * Parchment page and ink (light), candlelight (dark). Red rubrics mark what to do
  * or say, as in printed missals. The accent (--primary) is the liturgical color of
  * the day, set with <html data-lit="green|violet|white|red|rose">.

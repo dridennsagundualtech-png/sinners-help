@@ -13,7 +13,7 @@ const EN = {
     "When I enrolled at Dualtech Training Center, I was close to becoming an atheist. I had drifted so far from God that I was being drawn toward something even darker.",
     "Dualtech changed that. It changed how I think and what I value, but most of all, it was there that I found my way back to God.",
     "Everything started there. Every path I take now leads me back toward that same place, and toward helping it the way it helped me.",
-    "This app is my small way of giving back. If you are far from God right now, the way I was, you are not too far. He came for sinners. That is why this app is called Sinner's Cure.",
+    "This app is my small way of giving back. If you are far from God right now, the way I was, you are not too far. He came for sinners. That is why this app is called Sinner's Help.",
   ],
   thanks: "Thank you",
   thanksText:
@@ -30,7 +30,7 @@ const TL_TEXT: typeof EN = {
     "Nang mag-enroll ako sa Dualtech Training Center, halos isa na akong ateista. Napakalayo ko na sa Diyos na hinihila na ako patungo sa mas madilim pang bagay.",
     "Binago iyon ng Dualtech. Binago nito ang aking pag-iisip at ang mga bagay na pinahahalagahan ko, ngunit higit sa lahat, doon ko natagpuan ang daan pabalik sa Diyos.",
     "Doon nagsimula ang lahat. Ang bawat landas na tinatahak ko ngayon ay humahantong pabalik sa lugar na iyon, at sa pagtulong dito gaya ng pagtulong nito sa akin.",
-    "Ang app na ito ay ang munti kong paraan ng pagbabalik ng utang na loob. Kung malayo ka sa Diyos ngayon, gaya ko noon, hindi ka pa huli. Dumating Siya para sa mga makasalanan. Kaya Sinner's Cure ang pangalan ng app na ito.",
+    "Ang app na ito ay ang munti kong paraan ng pagbabalik ng utang na loob. Kung malayo ka sa Diyos ngayon, gaya ko noon, hindi ka pa huli. Dumating Siya para sa mga makasalanan. Kaya Sinner's Help ang pangalan ng app na ito.",
   ],
   thanks: "Salamat",
   thanksText:

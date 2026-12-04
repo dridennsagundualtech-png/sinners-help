@@ -108,7 +108,7 @@ public class TodayWidget extends AppWidgetProvider {
         String date = new SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now.getTime());
         JSONObject day = today(ctx);
 
-        String title = day != null ? day.optString("title") : "Sinner's Cure";
+        String title = day != null ? day.optString("title") : "Sinner's Help";
         String meta = day != null ? day.optString("meta") : date;
         String verse = day != null ? day.optString("verse") : "Come to me, all you that labour, and are burdened, and I will refresh you.";
         String ref = day != null ? day.optString("ref") : "Matthew 11:28";
