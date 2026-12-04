@@ -62,7 +62,10 @@ describe("Ask Scripture retrieval", () => {
 import {
   buildPrompt,
   checkReflection,
-  endsReflection,
+  endsSentence,
+  finishClause,
+  guidedReflection,
+  type ModelWriter,
   referencesIn,
   reflectionChat,
   reflectionContext,
@@ -90,7 +93,6 @@ describe("AI reflection checks", () => {
   it("stops at chat markers the model writes out", () => {
     const raw =
       "You are loved by God, who knows what you need and cares for you.<|im_end|>\n<|im_start|>user\nMy situation: money";
-    expect(endsReflection(raw)).toBe(true);
     expect(checkReflection(raw, given).text).toBe(
       "You are loved by God, who knows what you need and cares for you.",
     );
@@ -126,9 +128,47 @@ describe("AI reflection checks", () => {
       checkReflection("Be anxious about nothing. But in all things, with prayer, trust.", given)
         .text,
     ).toBe(""));
-  it("knows when the reflection is over", () => {
-    expect(endsReflection("Trust him.\nVerses: Matthew 6:25")).toBe(true);
-    expect(endsReflection("Trust him, as the verses say: he cares")).toBe(false);
+  it("knows when the model has finished a sentence", () => {
+    expect(endsSentence(" God cares for you.")).toBe(true);
+    expect(endsSentence(" God cares for you")).toBe(false);
+    expect(endsSentence(" God.")).toBe(false);
+    expect(endsSentence(" God cares<|im_end|>")).toBe(true);
+  });
+  it("keeps the model's first sentence, or ends a cut-off one", () => {
+    expect(finishClause(" God cares for you. Also this")).toBe("God cares for you.");
+    expect(finishClause(" God cares for you and he kno")).toBe("God cares for you and he.");
+    expect(finishClause(" no")).toBe("");
+  });
+  it("starts each sentence with a verse it was given", async () => {
+    const said: string[] = [];
+    const clauses = [" God knows what you need.", " prayer brings peace.", " pray the Rosary."];
+    const model: ModelWriter = {
+      read: async (t) => void said.push(t),
+      write: async (_max, done, onText) => {
+        const c = clauses.shift() ?? "";
+        onText(c);
+        expect(done(c)).toBe(true);
+        return c;
+      },
+    };
+    const out = await guidedReflection(
+      model,
+      "PROMPT",
+      [
+        { key: "MAT.6.25-27", ref: "Matthew 6:25-27", text: "" },
+        { key: "PHP.4.6-7", ref: "Philippians 4:6-7", text: "" },
+      ],
+      () => {},
+    );
+    expect(said).toEqual([
+      "PROMPT",
+      "Matthew 6:25-27 tells you that",
+      " Philippians 4:6-7 reminds you that",
+      " Today, you can",
+    ]);
+    expect(out).toBe(
+      "Matthew 6:25-27 tells you that God knows what you need. Philippians 4:6-7 reminds you that prayer brings peace. Today, you can pray the Rosary.",
+    );
   });
   it("gives the model the rules, an example, the verses and the situation", () => {
     const p = buildPrompt(

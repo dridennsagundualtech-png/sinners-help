@@ -206,6 +206,8 @@ export async function checkModel(): Promise<void> {
 
 type Wllama = import("@wllama/wllama").Wllama;
 let engine: Promise<Wllama> | null = null;
+/** Tokens in the model's memory, so the next reflection reuses the rules and the example. */
+let inMemory: number[] = [];
 
 async function loadEngine(): Promise<Wllama> {
   const [{ Wllama }, single, multi] = await Promise.all([
@@ -227,22 +229,22 @@ async function loadEngine(): Promise<Wllama> {
     ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))
     : 1;
   await w.loadModel([blob], { n_ctx: 2048, n_threads: threads });
+  inMemory = [];
   return w;
 }
 
 export async function unloadModel() {
   const e = engine;
   engine = null;
+  inMemory = [];
   if (e) await (await e.catch(() => null))?.exit();
 }
 
-/** Longest reflection, in tokens (3 to 5 short sentences need about 120). */
-export const N_PREDICT = 200;
 /** How many of the retrieved passages the AI reads: fewer means a faster answer on a phone. */
 export const REFLECTION_PASSAGES = 3;
+/** Most tokens the model may write to finish one sentence. */
+export const CLAUSE_TOKENS = 48;
 export const SAMPLING = { temp: 0.35, top_p: 0.9, top_k: 40, penalty_repeat: 1.15 };
-/** The answer's first word, written for the model so it speaks to the person, not as them. */
-export const PREFILL = "You";
 
 export const SYSTEM_PROMPT = [
   "You are a faithful Catholic spiritual companion inside the Sinner's Cure app.",
@@ -288,11 +290,12 @@ const EXAMPLE = {
     },
   ],
   practices: ["Examination of conscience", "Confession"],
+  // Written the way the app guides the model (see guidedReflection).
   answer: [
-    "Feeling angry is not itself a sin; Ephesians 4:26 asks you not to let anger lead you into sin or stay with you past sunset.",
-    "James 1:19-20 gives you something to do when it rises: listen first, speak slowly, and remember that anger does not bring about what God wants.",
-    "Proverbs 15:1 shows why this matters at home, because a mild answer calms a quarrel that a harsh word would feed.",
-    "When you fail, ask your family's forgiveness and bring it to Confession; God is patient with you while you learn.",
+    "Ephesians 4:26 tells you that feeling angry is not itself a sin, but you must not let it lead you into sin or stay with you past sunset.",
+    "James 1:19-20 reminds you that you can listen first and speak slowly when anger rises, because anger does not bring about what God wants.",
+    "Proverbs 15:1 shows you that a mild answer calms a quarrel that a harsh word would feed.",
+    "Today, you can ask your family's forgiveness and bring your anger to Confession, where God meets you with patience.",
     "\nVerses: Ephesians 4:26; James 1:19-20; Proverbs 15:1",
   ].join(" "),
 };
@@ -404,9 +407,6 @@ export function referencesIn(text: string): WrittenRef[] {
 const END = /\n\s*(?:bible\s+)?(?:verses?|references?|sources?)(?:\s+used)?\s*:|<\|/i;
 const LABEL = /^\s*(?:bible\s+)?(?:verses?|references?)\s*:\s*/i;
 
-/** Whether the model has finished the reflection. */
-export const endsReflection = (text: string) => END.test(text.trimStart());
-
 const words = (s: string) =>
   s
     .replace(REF, " ")
@@ -489,6 +489,123 @@ export function checkReflection(
   return { text: mostlyCopied ? "" : text, used: [...used], removed, copied };
 }
 
+/**
+ * A model the reflection is written with: the app's wllama here, or llama.cpp in the AI lab
+ * (src/test/ai-lab.test.ts).
+ */
+export interface ModelWriter {
+  /** Puts text into the model's context: first the prompt, then the words the app writes. */
+  read(text: string): Promise<void>;
+  /** Lets the model write until `done(text)` or `max` tokens, reporting the text as it grows. */
+  write(
+    max: number,
+    done: (text: string) => boolean,
+    onText: (text: string) => void,
+  ): Promise<string>;
+}
+
+/** How each sentence starts; the app writes these, the model finishes them. */
+const LEADS = ["tells you that", "reminds you that", "shows you that"];
+const CLOSING = "Today, you can";
+
+/** Whether the model has finished the sentence it is writing. */
+export const endsSentence = (text: string) =>
+  /\n|<\|/.test(text) ||
+  (/[.!?]["”’)]*$/.test(text.trimEnd()) && text.trim().split(/\s+/).length >= 3);
+
+/** The model's words up to the end of its first sentence; empty if too short to keep. */
+export function finishClause(raw: string): string {
+  let s = (raw.split(/\n|<\|/)[0] ?? "").trim();
+  const end = /[.!?]["”’)]*(?=\s|$)/.exec(s);
+  if (end) s = s.slice(0, end.index + end[0].length);
+  else s = `${s.replace(/\s+\S*$/, "").replace(/[\s,;:–—-]+$/, "")}.`;
+  return s.split(/\s+/).length >= 3 ? s : "";
+}
+
+/**
+ * Writes the reflection a sentence at a time. A small model left to itself often speaks as the
+ * person, copies the verses or recites its rules, so the app starts each sentence with a verse it
+ * was given ("Matthew 6:34 tells you that") and the model only finishes it; the last sentence
+ * starts "Today, you can". Every reference in the answer is one the app wrote.
+ */
+export async function guidedReflection(
+  model: ModelWriter,
+  prompt: string,
+  passages: ContextPassage[],
+  onText: (text: string) => void,
+): Promise<string> {
+  await model.read(prompt);
+  let out = "";
+  const sentence = async (lead: string) => {
+    const gap = out ? " " : "";
+    await model.read(gap + lead);
+    const raw = await model.write(CLAUSE_TOKENS, endsSentence, (t) =>
+      onText(`${out}${gap}${lead} ${t.trim()}`),
+    );
+    const clause = finishClause(raw);
+    if (clause) out += `${gap}${lead} ${clause}`;
+    onText(out);
+  };
+  for (const [i, p] of passages.entries()) await sentence(`${p.ref} ${LEADS[i % LEADS.length]}`);
+  await sentence(CLOSING);
+  return out;
+}
+
+function wllamaWriter(w: Wllama, signal: AbortSignal): ModelWriter {
+  let first = true;
+  const stopped = () => new DOMException("Stopped", "AbortError");
+  return {
+    async read(text) {
+      let tokens = await w.tokenize(text, true);
+      if (first) {
+        first = false;
+        if (w.mustAddBosToken() && tokens[0] !== w.getBOS()) tokens.unshift(w.getBOS());
+        await w.samplingInit(SAMPLING);
+        // Keep what the last reflection left in memory as far as it matches (at least one token
+        // is read again, so the model has something to continue from).
+        let keep = 0;
+        while (
+          keep < Math.min(inMemory.length, tokens.length - 1) &&
+          inMemory[keep] === tokens[keep]
+        )
+          keep++;
+        try {
+          await w.kvRemove(keep, -1);
+        } catch {
+          await w.kvClear();
+          keep = 0;
+        }
+        inMemory = inMemory.slice(0, keep);
+        tokens = tokens.slice(keep);
+      }
+      await w.samplingAccept(tokens);
+      await w.decode(tokens, { abortSignal: signal });
+      inMemory.push(...tokens);
+    },
+    async write(max, done, onText) {
+      let bytes = new Uint8Array(0);
+      let text = "";
+      const utf8 = new TextDecoder();
+      for (let i = 0; i < max; i++) {
+        if (signal.aborted) throw stopped();
+        const { token, piece } = await w.samplingSample();
+        if (w.isTokenEOG(token)) break;
+        await w.samplingAccept([token]);
+        await w.decode([token], { abortSignal: signal });
+        inMemory.push(token);
+        const next = new Uint8Array(bytes.length + piece.length);
+        next.set(bytes);
+        next.set(piece, bytes.length);
+        bytes = next;
+        text = utf8.decode(bytes);
+        onText(text);
+        if (done(text)) break;
+      }
+      return text;
+    },
+  };
+}
+
 /** Writes a reflection, calling `onText` as it grows. Returns the checked result. */
 export async function writeReflection(
   question: string,
@@ -511,9 +628,10 @@ export async function writeReflection(
   }
   const state = readLocal<AiState | null>(STATE_KEY, null);
   set({ kind: "ready", bytes: state?.bytes ?? 0 });
-  // Fit the prompt in the context window: shorten the verses, use fewer passages, and only as a
-  // last resort leave out the worked example.
-  const room = w.getLoadedContextInfo().n_ctx - N_PREDICT - 16;
+  // Fit the prompt and the answer in the context window: shorten the verses, use fewer passages,
+  // and only as a last resort leave out the worked example.
+  const room =
+    w.getLoadedContextInfo().n_ctx - (REFLECTION_PASSAGES + 1) * (CLAUSE_TOKENS + 12) - 16;
   let use = passages.slice(0, REFLECTION_PASSAGES);
   let maxWords = 55;
   let example = true;
@@ -527,30 +645,17 @@ export async function writeReflection(
     else break;
     prompt = await format();
   }
-  prompt += PREFILL;
-  // Stops at the model's own list of references, or when the person presses Stop.
-  const stop = new AbortController();
-  const onAbort = () => stop.abort();
-  signal?.addEventListener("abort", onAbort);
-  let raw = "";
+  const stop = signal ?? new AbortController().signal;
   try {
-    // The rules and the example are the same every time, so the model reuses them (useCache).
-    await w.createCompletion(prompt, {
-      nPredict: N_PREDICT,
-      useCache: true,
-      sampling: SAMPLING,
-      abortSignal: stop.signal,
-      onNewToken: (_t, _p, text) => {
-        raw = PREFILL + text;
-        if (endsReflection(raw)) stop.abort();
-        else onText(checkReflection(raw, use).text);
-      },
-    });
-  } finally {
-    signal?.removeEventListener("abort", onAbort);
+    const raw = await guidedReflection(wllamaWriter(w, stop), prompt, use, (text) =>
+      onText(checkReflection(text, use).text),
+    );
+    return checkReflection(raw, use);
+  } catch (e) {
+    // Memory may now differ from what was noted; the next reflection reads everything again.
+    inMemory = [];
+    throw e;
   }
-  if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
-  return checkReflection(raw, use);
 }
 
 /** The name a verse key is shown with, e.g. "Psalm 23:1-3". */
