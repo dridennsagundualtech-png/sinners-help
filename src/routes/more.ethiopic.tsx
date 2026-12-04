@@ -4,7 +4,7 @@
  * or listening here, and nothing in it is used by the Mass, the Rosary or Ask Scripture.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "@/components/icons";
 import { useState } from "react";
 import { List, Page, Section, btnClass } from "@/components/app-ui";
 import {

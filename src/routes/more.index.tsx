@@ -7,7 +7,7 @@ import {
   Info,
   ListChecks,
   Settings2,
-} from "lucide-react";
+} from "@/components/icons";
 import { List, Page, Row, Section } from "@/components/app-ui";
 import { ETHIOPIC_NAME, useEthiopicShown } from "@/data/ethiopic";
 import { PLANS } from "@/data/plans";

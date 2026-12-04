@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BookHeart, CircleDot, HeartHandshake, ListChecks, Moon } from "lucide-react";
+import { BookHeart, CircleDot, HeartHandshake, ListChecks, Moon } from "@/components/icons";
 import { List, Page, Row, Section } from "@/components/app-ui";
 import { PRAYERS } from "@/data/prayers";
 import { GUIDES } from "@/data/practices";

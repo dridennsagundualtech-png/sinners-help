@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Trash2 } from "lucide-react";
+import { Trash2 } from "@/components/icons";
 import { Page } from "@/components/app-ui";
 import { IntentionsBox } from "@/components/intentions-box";
 import { useIntentions } from "@/lib/intentions";

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check } from "lucide-react";
+import { Check } from "@/components/icons";
 import { useState } from "react";
 import { Btn, Page, PrayerText, Section } from "@/components/app-ui";
 import { NIGHT_EXAM } from "@/data/practices";

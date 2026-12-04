@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/icons";
 import { List, Page, Section, Switch } from "@/components/app-ui";
 import { PRACTICES, type PracticeId } from "@/data/practices";
 import { useSettings } from "@/lib/settings";

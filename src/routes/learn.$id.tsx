@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/icons";
 import { Page } from "@/components/app-ui";
 import { guideById, type GuideBlock } from "@/data/practices";
 import { VERSES } from "@/data/verses";

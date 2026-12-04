@@ -2,7 +2,7 @@
  * "Give something back": no money, just tell people about Dualtech Training Center.
  * Shown on the About page.
  */
-import { ExternalLink, Share2 } from "lucide-react";
+import { ExternalLink, Share2 } from "@/components/icons";
 import { Btn, btnClass } from "@/components/app-ui";
 import { TL } from "@/lib/lang";
 import { shareText } from "@/lib/share";

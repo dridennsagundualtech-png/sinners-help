@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react-router";
-import { Check, ChevronLeft, ChevronRight, Share2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Share2 } from "@/components/icons";
 import { useState } from "react";
 import { Btn, IconBtn, ListenButton, Page } from "@/components/app-ui";
 import { VerseActions, VerseSpan } from "@/components/verse-actions";

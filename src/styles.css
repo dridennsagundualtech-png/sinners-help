@@ -239,3 +239,12 @@ input[type="search"]::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
 }
+
+/* Animated icons (components/icons.tsx): the library draws a 24px icon in a 32px square; scale it
+   back up so an icon fills its box like the line icons it replaced. */
+[data-useanimations] {
+  overflow: visible !important;
+}
+[data-useanimations] > svg {
+  scale: 1.3333;
+}

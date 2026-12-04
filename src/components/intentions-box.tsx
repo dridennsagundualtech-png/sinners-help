@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Plus } from "@/components/icons";
 import { useState } from "react";
 import { useIntentions } from "@/lib/intentions";
 import { dateKey } from "@/lib/liturgy";

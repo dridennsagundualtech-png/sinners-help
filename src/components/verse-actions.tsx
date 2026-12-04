@@ -1,4 +1,4 @@
-import { Bookmark, Copy, NotebookPen, Share2, X } from "lucide-react";
+import { Bookmark, Copy, NotebookPen, Share2, X } from "@/components/icons";
 import { useState, type ReactNode } from "react";
 import { Btn } from "./app-ui";
 import { HL_BG, HL_COLORS, useBookmarks, useHighlights, useNotes } from "@/lib/bible-store";

@@ -1,6 +1,6 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw } from "@/components/icons";
 import { BeadPrayer } from "@/components/bead-prayer";
 import { BeadRing } from "@/components/bead-ring";
 import { Btn, List, Page, Switch } from "@/components/app-ui";

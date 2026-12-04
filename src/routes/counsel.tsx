@@ -1,5 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BookOpen, Bookmark, ChevronDown, ChevronRight, Phone, Square, Trash2 } from "lucide-react";
+import {
+  BookOpen,
+  Bookmark,
+  ChevronDown,
+  ChevronRight,
+  Phone,
+  Square,
+  Trash2,
+} from "@/components/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Btn, IconBtn, List, Page, Section } from "@/components/app-ui";
 import { PassageView, spanLabel } from "@/components/counsel-parts";

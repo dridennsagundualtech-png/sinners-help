@@ -1,4 +1,4 @@
-import { Download, Trash2, X } from "lucide-react";
+import { Download, Trash2, X } from "@/components/icons";
 import { useEffect } from "react";
 import { Btn, List, Section, Switch } from "@/components/app-ui";
 import { clearCounsel, useCounselHistory, useCounselPrefs } from "@/lib/counsel/history";
@@ -266,8 +266,8 @@ export function AskScriptureSettings() {
       </p>
       <p className="mb-3 text-[0.95rem] text-muted-foreground">
         {t(
-          "Questions about the prepared situations are answered with checked notes and need no AI. For other questions, an AI on this phone can write a short reflection from the verses. Nothing you type is sent anywhere.",
-          "Ang mga tanong tungkol sa mga nakahandang sitwasyon ay sinasagot ng mga sinuring tala at hindi kailangan ng AI. Para sa ibang tanong, maaaring sumulat ng maikling pagninilay mula sa mga talata ang AI sa teleponong ito. Walang ipinapadala kahit saan ang anumang isinusulat mo.",
+          "Questions about the prepared situations are answered with checked notes and need no AI, unless you turn off prepared answers above. For other questions, an AI on this phone can write a short reflection from the verses. Nothing you type is sent anywhere.",
+          "Ang mga tanong tungkol sa mga nakahandang sitwasyon ay sinasagot ng mga sinuring tala at hindi kailangan ng AI, maliban kung i-off mo ang mga nakahandang sagot sa itaas. Para sa ibang tanong, maaaring sumulat ng maikling pagninilay mula sa mga talata ang AI sa teleponong ito. Walang ipinapadala kahit saan ang anumang isinusulat mo.",
         )}
       </p>
       <div className="grid gap-3">

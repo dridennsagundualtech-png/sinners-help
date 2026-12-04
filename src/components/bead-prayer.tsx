@@ -1,4 +1,4 @@
-import { ChevronLeft, Pause, RotateCcw, Share2, Volume2 } from "lucide-react";
+import { ChevronLeft, Pause, RotateCcw, Share2, Volume2 } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
 import { BeadRing } from "./bead-ring";
 import { Btn, IconBtn, LoadingLabel, PrayerText } from "./app-ui";

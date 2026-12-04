@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Trash2 } from "lucide-react";
+import { Trash2 } from "@/components/icons";
 import { IconBtn, Page, Section } from "@/components/app-ui";
 import { parseKey, refLabel, useVerseText } from "@/data/bible";
 import { HL_BG, useBookmarks, useHighlights, useNotes } from "@/lib/bible-store";

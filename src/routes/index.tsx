@@ -1,6 +1,6 @@
 import { AskFab } from "@/components/counsel-parts";
 import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
-import { BellRing, Check, ChevronRight, Copy, Share2 } from "lucide-react";
+import { BellRing, Check, ChevronRight, Copy, Share2 } from "@/components/icons";
 import { Btn, IconBtn, ListenButton, Page, Section, btnClass } from "@/components/app-ui";
 import { getToday } from "@/lib/today";
 import { copyText, shareText } from "@/lib/share";

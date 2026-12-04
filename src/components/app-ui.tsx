@@ -10,7 +10,7 @@ import {
   Square,
   Sun,
   Volume2,
-} from "lucide-react";
+} from "@/components/icons";
 import { speak, stopSpeaking, useSpeaking, useVoiceLoading } from "@/lib/speech";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { t, type Lang } from "@/lib/lang";
@@ -279,7 +279,7 @@ export function ListenButton({
     >
       {on && loading !== null ? (
         <>
-          <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />
+          <LoaderCircle className="size-5" aria-hidden />
           <LoadingLabel done={loading} />
         </>
       ) : (
@@ -324,7 +324,7 @@ export function NowReading() {
       >
         {loading !== null ? (
           <>
-            <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />
+            <LoaderCircle className="size-5" aria-hidden />
             <LoadingLabel done={loading} />
           </>
         ) : (

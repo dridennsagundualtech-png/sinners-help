@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { BookHeart, ChevronRight } from "lucide-react";
+import { BookHeart, ChevronRight } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { usePassage, type PassageSpan } from "@/data/bible";
 import { bookById } from "@/data/books";

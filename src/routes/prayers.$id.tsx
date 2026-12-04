@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "@/components/icons";
 import { Btn, IconBtn, ListenButton, Page, PrayerText } from "@/components/app-ui";
 import { markPath, useStreak, type PathItem } from "@/lib/streak";
 import { prayerById } from "@/data/prayers";

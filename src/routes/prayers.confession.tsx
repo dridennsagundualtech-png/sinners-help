@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Trash2 } from "lucide-react";
+import { ChevronRight, Trash2 } from "@/components/icons";
 import { Btn, Page, PrayerText, Section } from "@/components/app-ui";
 import { CONFESSION_STEPS, EXAMINATION } from "@/data/confession";
 import { P } from "@/data/prayers";
