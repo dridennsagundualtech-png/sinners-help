@@ -8,6 +8,7 @@ A Catholic Bible and prayer app for Android that works fully offline.
 - **Bible**: all 73 books in two public-domain Catholic translations (Douay-Rheims, Catholic Public Domain Version), search, highlights, bookmarks, notes, reading plans.
 - **Prayers**: Divine Mercy Chaplet on the beads, a Confession guide with an examination of conscience, a night examination, common prayers, and guides on the plan of life, holiness in work, mortal and venial sin, the precepts, fasting, the sacraments, holy days and the works of mercy.
 - **Languages and voices**: English or Tagalog (Settings), with traditional Philippine Tagalog prayers; offline AI read-aloud voices (Grace, Gabriel, Alan) for English with read-along highlighting and tap-to-jump and the phone's Filipino voice for Tagalog.
+- **Ask Scripture**: describe what you are going through (English or Tagalog) and get the passages that speak to it, found on the phone by meaning and by words, with practices to pray (Rosary, Confession, Divine Mercy) and an optional written reflection by a small AI that runs on the phone (one-time 270 MB download). Nothing you type leaves the phone.
 - **Phone**: home-screen widget (today's celebration, verse and mysteries) and a daily reminder notification, both offline.
 
 ## Get the APK
@@ -39,4 +40,7 @@ Android: `bun run android:sync`, then open `android/` in Android Studio.
 | `src/lib/calendar.ts` | Port of RomanCalendar 3.0 from the same project |
 | `src/data/verses.ts` | `scripts/build-verses.py`, text from the bundled Douay-Rheims |
 
-See `src/data/README.md` for the file formats.
+| `public/search/` | Verse meaning vectors (`scripts/build-embeddings.ts`, all-MiniLM-L6-v2) and OpenBible.info cross-references (`scripts/build-related.py`, CC BY) |
+| `public/models/minilm/` | all-MiniLM-L6-v2 int8 ONNX (Apache-2.0), downloaded by `scripts/fetch-models.sh`, not kept in git |
+
+See `src/data/README.md` for the file formats and the data kept on the phone.

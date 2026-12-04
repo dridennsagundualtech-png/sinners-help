@@ -1,5 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Bookmark, HandHeart, HeartHandshake, Info, ListChecks, Settings2 } from "lucide-react";
+import {
+  BookHeart,
+  Bookmark,
+  HandHeart,
+  HeartHandshake,
+  Info,
+  ListChecks,
+  Settings2,
+} from "lucide-react";
 import { List, Page, Row, Section } from "@/components/app-ui";
 import { PLANS } from "@/data/plans";
 import { usePlanProgress } from "@/lib/plans-store";
@@ -92,6 +100,16 @@ function MorePage() {
 
       <Section title={t("Yours", "Iyo")}>
         <List>
+          <Link to="/counsel" className="block">
+            <Row
+              icon={<BookHeart className="size-5" aria-hidden />}
+              title={t("Ask Scripture", "Magtanong sa Kasulatan")}
+              detail={t(
+                "Find what the Bible says about what you are going through",
+                "Alamin ang sinasabi ng Bibliya sa pinagdadaanan mo",
+              )}
+            />
+          </Link>
           <Link to="/plan" className="block">
             <Row
               icon={<ListChecks className="size-5" aria-hidden />}

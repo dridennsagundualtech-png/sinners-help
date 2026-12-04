@@ -15,6 +15,7 @@ interface Encoder {
 }
 
 let loading: Promise<Encoder | null> | null = null;
+/** Set when loading failed; the next question tries again. */
 let failed = false;
 
 async function loadEncoder(): Promise<Encoder | null> {
@@ -38,6 +39,7 @@ async function loadEncoder(): Promise<Encoder | null> {
   } catch (e) {
     console.warn("Meaning search is not available:", e);
     failed = true;
+    loading = null;
     return null;
   }
 }
@@ -45,14 +47,13 @@ async function loadEncoder(): Promise<Encoder | null> {
 /** Starts loading the model in the background (call when the Ask screen opens). */
 export function warmUpEncoder() {
   const src = getSource();
-  if (src.embed || failed) return;
+  if (src.embed) return;
   loading ??= loadEncoder();
 }
 
 export async function embedQuestion(text: string): Promise<Float32Array | null> {
   const src = getSource();
   if (src.embed) return src.embed(text);
-  if (failed) return null;
   loading ??= loadEncoder();
   const enc = await loading;
   if (!enc) return null;

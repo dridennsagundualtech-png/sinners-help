@@ -10,6 +10,7 @@
 import { useSyncExternalStore } from "react";
 import { readLocal, writeLocal } from "@/lib/storage";
 import { bookById, BOOKS } from "@/data/books";
+import { t } from "@/lib/lang";
 
 export const AI_MODEL = {
   id: "smollm2-360m-instruct-q4km",
@@ -70,7 +71,13 @@ let controller: AbortController | null = null;
 /** Downloads the model into Cache Storage, streaming so the phone never holds it twice in memory. */
 export async function downloadModel(): Promise<void> {
   if (!aiSupported()) {
-    set({ kind: "error", message: "This phone's browser cannot store the AI model." });
+    set({
+      kind: "error",
+      message: t(
+        "This phone cannot store the AI model.",
+        "Hindi kayang itago ng teleponong ito ang AI.",
+      ),
+    });
     return;
   }
   controller?.abort();
@@ -93,7 +100,12 @@ export async function downloadModel(): Promise<void> {
       }
     }
     if (!res?.body)
-      throw new Error("Could not reach the model download. Check your internet connection.");
+      throw new Error(
+        t(
+          "Could not reach the download. Check your internet connection.",
+          "Hindi maabot ang download. Tingnan ang iyong internet.",
+        ),
+      );
     const expected = Number(res.headers.get("content-length")) || 0;
     const total = expected || AI_MODEL.approxMB * 1024 * 1024;
     let loaded = 0;
@@ -111,19 +123,41 @@ export async function downloadModel(): Promise<void> {
       },
     });
     const cache = await caches.open(CACHE);
-    await cache.put(
-      CACHE_KEY,
-      new Response(res.body.pipeThrough(counter), {
-        headers: { "content-type": "application/octet-stream" },
-      }),
-    );
+    try {
+      await cache.put(
+        CACHE_KEY,
+        new Response(res.body.pipeThrough(counter), {
+          headers: { "content-type": "application/octet-stream" },
+        }),
+      );
+    } catch (e) {
+      if (signal.aborted) throw e;
+      if (expected && loaded < expected)
+        throw new Error(
+          t(
+            "The download stopped before the end. Check your internet connection and try again.",
+            "Huminto ang pag-download bago matapos. Tingnan ang internet at subukang muli.",
+          ),
+        );
+      throw new Error(
+        t(
+          "There is not enough free space on this phone to keep the AI. It needs about 300 MB.",
+          "Kulang ang bakanteng espasyo sa teleponong ito para sa AI. Kailangan nito ng mga 300 MB.",
+        ),
+      );
+    }
     const stored = await cache.match(CACHE_KEY);
     const blob = await stored?.blob();
     const head = blob ? new Uint8Array(await blob.slice(0, 4).arrayBuffer()) : null;
     const complete = expected ? blob?.size === expected : (blob?.size ?? 0) > 100 * 1024;
     if (!blob || !head || String.fromCharCode(...head) !== "GGUF" || !complete) {
       await cache.delete(CACHE_KEY);
-      throw new Error("The download was incomplete. Please try again.");
+      throw new Error(
+        t(
+          "The download was incomplete. Please try again.",
+          "Hindi kumpleto ang download. Pakisubukang muli.",
+        ),
+      );
     }
     writeLocal<AiState>(STATE_KEY, {
       model: AI_MODEL.id,
@@ -185,7 +219,7 @@ async function loadEngine(): Promise<Wllama> {
     { suppressNativeLog: true },
   );
   const hit = await (await caches.open(CACHE)).match(CACHE_KEY);
-  if (!hit) throw new Error("The AI model is not downloaded.");
+  if (!hit) throw new Error(t("The AI is not downloaded.", "Hindi pa naka-download ang AI."));
   const blob = await hit.blob();
   const threads = globalThis.crossOriginIsolated
     ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))

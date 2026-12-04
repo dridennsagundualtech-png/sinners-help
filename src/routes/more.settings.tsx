@@ -401,8 +401,8 @@ function SettingsPage() {
 
       <p className="mt-10 text-[0.9rem] text-muted-foreground">
         {t(
-          "Mass calendar and reading list adapted from the public-domain Tamil Catholic Lectionary project by Br. Jayarathina Madharasan SDR. Voices: Supertonic (Grace, Gabriel) and Piper (Alan), run on the phone with sherpa-onnx. Everything you save stays on this phone.",
-          "Ang kalendaryo ng Misa at listahan ng mga pagbasa ay hango sa pampublikong proyektong Tamil Catholic Lectionary ni Br. Jayarathina Madharasan SDR. Mga boses: Supertonic (Grace, Gabriel) at Piper (Alan), tumatakbo sa telepono gamit ang sherpa-onnx. Lahat ng sine-save mo ay nasa teleponong ito lamang.",
+          "Mass calendar and reading list adapted from the public-domain Tamil Catholic Lectionary project by Br. Jayarathina Madharasan SDR. Voices: Supertonic (Grace, Gabriel) and Piper (Alan), run on the phone with sherpa-onnx. Ask Scripture: all-MiniLM-L6-v2 (sentence-transformers, Apache-2.0) with ONNX Runtime, cross-references from OpenBible.info (CC BY), and the optional SmolLM2 360M Instruct (Hugging Face, Apache-2.0) run by llama.cpp through wllama. Everything you save stays on this phone.",
+          "Ang kalendaryo ng Misa at listahan ng mga pagbasa ay hango sa pampublikong proyektong Tamil Catholic Lectionary ni Br. Jayarathina Madharasan SDR. Mga boses: Supertonic (Grace, Gabriel) at Piper (Alan), tumatakbo sa telepono gamit ang sherpa-onnx. Magtanong sa Kasulatan: all-MiniLM-L6-v2 (sentence-transformers, Apache-2.0) gamit ang ONNX Runtime, cross-references mula sa OpenBible.info (CC BY), at ang opsyonal na SmolLM2 360M Instruct (Hugging Face, Apache-2.0) na pinatatakbo ng llama.cpp sa pamamagitan ng wllama. Lahat ng sine-save mo ay nasa teleponong ito lamang.",
         )}
       </p>
     </Page>
