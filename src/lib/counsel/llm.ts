@@ -94,7 +94,8 @@ export async function downloadModel(): Promise<void> {
     }
     if (!res?.body)
       throw new Error("Could not reach the model download. Check your internet connection.");
-    const total = Number(res.headers.get("content-length")) || AI_MODEL.approxMB * 1024 * 1024;
+    const expected = Number(res.headers.get("content-length")) || 0;
+    const total = expected || AI_MODEL.approxMB * 1024 * 1024;
     let loaded = 0;
     let lastPaint = 0;
     set({ kind: "downloading", loaded, total });
@@ -119,7 +120,8 @@ export async function downloadModel(): Promise<void> {
     const stored = await cache.match(CACHE_KEY);
     const blob = await stored?.blob();
     const head = blob ? new Uint8Array(await blob.slice(0, 4).arrayBuffer()) : null;
-    if (!blob || !head || String.fromCharCode(...head) !== "GGUF" || blob.size < 50 * 1024 * 1024) {
+    const complete = expected ? blob?.size === expected : (blob?.size ?? 0) > 100 * 1024;
+    if (!blob || !head || String.fromCharCode(...head) !== "GGUF" || !complete) {
       await cache.delete(CACHE_KEY);
       throw new Error("The download was incomplete. Please try again.");
     }
@@ -198,6 +200,8 @@ export async function unloadModel() {
   if (e) await (await e.catch(() => null))?.exit();
 }
 
+const N_PREDICT = 260;
+
 export const SYSTEM_PROMPT = [
   "You are a faithful Catholic spiritual companion inside the Sinner's Cure app.",
   "You answer only from the Bible verses provided to you in the current context.",
@@ -219,11 +223,12 @@ export function buildPrompt(
   question: string,
   passages: ContextPassage[],
   practices: string[],
+  maxWords = 70,
 ): string {
   const verses = passages
     .map((p, i) => {
       const words = p.text.split(/\s+/);
-      const text = words.length > 70 ? `${words.slice(0, 70).join(" ")}…` : p.text;
+      const text = words.length > maxWords ? `${words.slice(0, maxWords).join(" ")}…` : p.text;
       return `[${i + 1}] ${p.ref}: "${text}"`;
     })
     .join("\n");
@@ -331,19 +336,30 @@ export async function writeReflection(
   }
   const state = readLocal<AiState | null>(STATE_KEY, null);
   set({ kind: "ready", bytes: state?.bytes ?? 0 });
+  // Fit the prompt in the context window: shorten the verses, then use fewer passages.
+  const room = w.getLoadedContextInfo().n_ctx - N_PREDICT - 64;
+  let use = passages;
+  let words = 70;
+  let prompt = buildPrompt(question, use, practices, words);
+  while ((await w.tokenize(SYSTEM_PROMPT + prompt)).length > room) {
+    if (words > 25) words = Math.floor(words * 0.6);
+    else if (use.length > 1) use = use.slice(0, -1);
+    else break;
+    prompt = buildPrompt(question, use, practices, words);
+  }
   const raw = await w.createChatCompletion(
     [
       { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: buildPrompt(question, passages, practices) },
+      { role: "user", content: prompt },
     ],
     {
-      nPredict: 260,
+      nPredict: N_PREDICT,
       sampling: { temp: 0.35, top_p: 0.9, top_k: 40, penalty_repeat: 1.15 },
-      onNewToken: (_t, _p, text) => onText(checkReflection(text, passages).text || text),
+      onNewToken: (_t, _p, text) => onText(checkReflection(text, use).text || text),
       ...(signal ? { abortSignal: signal } : {}),
     },
   );
-  return checkReflection(raw, passages);
+  return checkReflection(raw, use);
 }
 
 /** The name a verse key is shown with, e.g. "Psalm 23:1-3". */

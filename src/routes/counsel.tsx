@@ -265,8 +265,13 @@ function Answer({ current }: { current: Current }) {
     } else window.location.hash = `#${a.to}`;
   };
 
+  const top = useRef<HTMLElement>(null);
+  useEffect(() => {
+    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
   return (
-    <article className="mt-8">
+    <article ref={top} className="mt-8 scroll-mt-4">
       <p className="font-serif text-[1.35rem] italic leading-snug">“{entry.question}”</p>
       <p className="mt-1 text-[0.9rem] text-muted-foreground">
         {new Date(entry.at).toLocaleString(LOCALE, { dateStyle: "medium", timeStyle: "short" })}

@@ -102,3 +102,42 @@ describe("Ask Scripture retrieval", () => {
     if (process.env["COUNSEL_REPORT"]) writeFileSync(process.env["COUNSEL_REPORT"], log.join("\n"));
   });
 });
+
+import { buildPrompt, checkReflection, referencesIn, SYSTEM_PROMPT } from "@/lib/counsel/llm";
+
+describe("AI reflection checks", () => {
+  const given = [{ key: "MAT.6.25-27" }, { key: "PHP.4.6-7" }];
+  it("reads references in text", () =>
+    expect(referencesIn("See Matthew 6:26 and Psalm 23:1.")).toEqual([
+      { book: "MAT", ch: 6, v: 26 },
+      { book: "PSA", ch: 23, v: 1 },
+    ]));
+  it("keeps sentences that cite given verses and notes them", () => {
+    const r = checkReflection(
+      "Jesus asks you not to worry (Matthew 6:25). Pray with thanksgiving, as Philippians 4:6 says.\nVerses: Matthew 6:25, Philippians 4:6",
+      given,
+    );
+    expect(r.removed).toBe(0);
+    expect(r.used.sort()).toEqual(["MAT.6.25-27", "PHP.4.6-7"]);
+    expect(r.text).not.toContain("Verses:");
+  });
+  it("drops sentences that cite verses it was not given", () => {
+    const r = checkReflection(
+      "Trust God. As John 3:16 says, he loves you. Do not worry (Matthew 6:27).",
+      given,
+    );
+    expect(r.removed).toBe(1);
+    expect(r.text).not.toContain("John 3:16");
+    expect(r.text).toContain("Matthew 6:27");
+  });
+  it("gives the model the verses, the situation and the Church's limits", () => {
+    const p = buildPrompt(
+      "I worry",
+      [{ ref: "Matthew 6:25-27", key: "MAT.6.25-27", text: "Be not solicitous" }],
+      ["Pray the Rosary"],
+    );
+    expect(p).toContain('[1] Matthew 6:25-27: "Be not solicitous"');
+    expect(p).toContain("My situation: I worry");
+    expect(SYSTEM_PROMPT).toContain("Never invent verses");
+  });
+});
