@@ -27,15 +27,14 @@ report: list[str] = []
 
 BRENTON = "https://ebible.org/Scriptures/eng-Brenton_usfm.zip"
 KJVA = ["https://ebible.org/Scriptures/eng-kjv_usfm.zip", "https://ebible.org/Scriptures/eng-web_usfm.zip"]
-ENOCH = "https://raw.githubusercontent.com/open-canon/1-enoch-osis/main/"
 WIKISOURCE = "https://en.wikisource.org/w/api.php"
 
 SOURCES = {
     "brenton": "Sir Lancelot C. L. Brenton, The Septuagint Version of the Old Testament (1844), public domain, via eBible.org",
     "kjva": "King James Version Apocrypha (1611), public domain, via eBible.org",
     "web": "World English Bible, public domain, via eBible.org",
-    "charles-enoch": "R. H. Charles, The Book of Enoch (1917), public domain, via open-canon/1-enoch-osis",
-    "charles-jubilees": "R. H. Charles, The Book of Jubilees (1917), public domain, via open-canon/1-enoch-osis",
+    "charles-enoch": "R. H. Charles, The Book of Enoch (1917), public domain, via scrollmapper/bible_databases_deuterocanonical",
+    "charles-jubilees": "R. H. Charles, The Book of Jubilees (1917), public domain, via scrollmapper/bible_databases_deuterocanonical",
 }
 
 
@@ -212,53 +211,32 @@ else:
     missing("Prayer of Manasseh", "extra", "not found")
 
 
-# 1 Enoch (OSIS)
-def osis_chapters(xml: str) -> list[list[str]]:
-    chapters: dict[int, dict[int, str]] = {}
-    # Milestone or container verses: take the text between a verse start and the next one.
-    marks = list(re.finditer(r'<verse[^>]*(?:osisID|sID)="[^"]*?\.(\d+)\.(\d+)"[^>]*?/?>', xml))
-    for i, m in enumerate(marks):
-        end = marks[i + 1].start() if i + 1 < len(marks) else len(xml)
-        body = xml[m.end():end]
-        body = re.sub(r"<note.*?</note>", "", body, flags=re.S)
-        body = re.sub(r"<title.*?</title>", "", body, flags=re.S)
-        body = re.sub(r"<[^>]+>", " ", body)
-        chapters.setdefault(int(m.group(1)), {})[int(m.group(2))] = clean(body)
-    out = []
-    for c in range(1, max(chapters) + 1 if chapters else 1):
-        vs = chapters.get(c, {})
-        out.append([vs.get(v, "") for v in range(1, max(vs) + 1)] if vs else [])
-    return out
-
-
+# 1 Enoch and Jubilees: R. H. Charles's translations (public domain), as JSON in
+# scrollmapper/bible_databases_deuterocanonical. (open-canon/1-enoch-osis was tried first, but its
+# 1 Enoch lacks about a third of the verses.)
 try:
     import subprocess
-    repo = WORK / "enoch"
-    subprocess.run(["git", "clone", "-q", "--depth", "1", "https://github.com/open-canon/1-enoch-osis", str(repo)], check=True)
-    files = sorted(p for p in repo.rglob("*") if p.suffix.lower() in (".xml", ".osis"))
-    report.append(f"Enoch repo files: {[str(p.relative_to(repo)) for p in files][:20]}")
-    for fname, bid, name, src in [("1-enoch.xml", "ENO", "1 Enoch", "charles-enoch"),
-                                  ("jubilees.xml", "JUB", "Jubilees", "charles-jubilees")]:
-        f = next((p for p in files if p.name == fname), None)
-        if f is None:
-            missing(name, "extra", f"{fname} not in open-canon/1-enoch-osis")
-            continue
-        xml = f.read_text("utf-8")
-        head = re.sub(r"\s+", " ", xml[:3000])
-        report.append(f"{fname} header: {head[:1200]}")
-        chs = osis_chapters(xml)
+    repo = WORK / "deutero"
+    if not repo.exists():
+        subprocess.run(["git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse",
+                        "https://github.com/scrollmapper/bible_databases_deuterocanonical", str(repo)], check=True)
+        subprocess.run(["git", "-C", str(repo), "sparse-checkout", "set",
+                        "sources/en/1-enoch", "sources/en/book-of-jubilees"], check=True)
+    for path, bid, name, src, expect in [("sources/en/1-enoch/1-enoch.json", "ENO", "1 Enoch", "charles-enoch", 108),
+                                         ("sources/en/book-of-jubilees/book-of-jubilees.json", "JUB", "Jubilees", "charles-jubilees", 50)]:
+        book = json.loads((repo / path).read_text("utf-8"))["books"][0]
+        chs: list[list[str]] = []
+        for c in sorted(book["chapters"], key=lambda c: c["chapter"]):
+            vs = {v["verse"]: clean(v["text"]) for v in c["verses"]}
+            chs.append([vs.get(v, "") for v in range(1, max(vs) + 1)] if vs else [])
         empty = [i + 1 for i, ch in enumerate(chs) if not any(ch)]
-        ids = sorted(set(int(m) for m in re.findall(r'osisID="[^".]*\.(\d+)"', xml)))
-        report.append(f"{fname}: {len(chs)} chapters, empty {empty[:30]}; chapter ids {ids[:3]}..{ids[-3:] if ids else []} ({len(ids)})")
-        report.append(f"{fname} sample verse ids: {re.findall(r'<verse[^>]*>', xml)[:3]} ... {re.findall(r'<verse[^>]*>', xml)[-2:]}")
-        add(bid, name, "extra", src, chs)
+        report.append(f"{path}: {len(chs)} chapters, {sum(len(c) for c in chs)} verses, empty {empty}")
+        if len(chs) != expect or empty:
+            missing(name, "extra", f"the free text is incomplete ({len(chs)} chapters, empty {empty})")
+        else:
+            add(bid, name, "extra", src, chs)
 except Exception as e:  # noqa: BLE001
     missing("1 Enoch", "extra", f"source failed: {e}")
-
-
-# sacred-texts.com refuses automated downloads, so Jubilees comes from Wikisource if it has
-# Charles's translation (see the search results in the report), else it is listed as missing.
-pass
 
 
 # Wikisource community translations (CC BY-SA), only if the page says so.
