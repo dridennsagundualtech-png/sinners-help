@@ -41,6 +41,13 @@ android {
             keyPassword 'sinnerscure'
         }
     }
+    packaging {
+        jniLibs {
+            // Install native libraries as files: llama.cpp picks the CPU code for this phone's
+            // processor by loading libggml-cpu-*.so from the app's native library folder.
+            useLegacyPackaging = true
+        }
+    }
     externalNativeBuild {
         cmake {
             path 'src/main/cpp/CMakeLists.txt'
