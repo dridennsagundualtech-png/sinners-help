@@ -479,8 +479,8 @@ function Reflection({ current }: { current: Current }) {
           {writing && !text && (
             <p className="mt-1 text-muted-foreground">
               {t(
-                "Reading the verses and your question… on a phone this can take a minute or two.",
-                "Binabasa ang mga talata at ang iyong tanong… sa telepono, maaaring umabot ito ng isa o dalawang minuto.",
+                "Reading the verses and your question… on a phone this takes about a minute, longer the first time.",
+                "Binabasa ang mga talata at ang iyong tanong… sa telepono, mga isang minuto ito, mas matagal sa unang beses.",
               )}
             </p>
           )}
