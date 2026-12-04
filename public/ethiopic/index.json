@@ -1,0 +1,404 @@
+{
+ "sources": {
+  "brenton": "Sir Lancelot C. L. Brenton, The Septuagint Version of the Old Testament (1844), public domain, via eBible.org",
+  "kjva": "King James Version Apocrypha (1611), public domain, via eBible.org",
+  "web": "World English Bible, public domain, via eBible.org",
+  "charles-enoch": "R. H. Charles, The Book of Enoch (1917), public domain, via open-canon/1-enoch-osis",
+  "charles-jubilees": "R. H. Charles, The Book of Jubilees (1917), public domain, via open-canon/1-enoch-osis"
+ },
+ "books": [
+  {
+   "id": "GEN",
+   "name": "Genesis",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 50
+  },
+  {
+   "id": "EXO",
+   "name": "Exodus",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 40
+  },
+  {
+   "id": "LEV",
+   "name": "Leviticus",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 27
+  },
+  {
+   "id": "NUM",
+   "name": "Numbers",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 36
+  },
+  {
+   "id": "DEU",
+   "name": "Deuteronomy",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 34
+  },
+  {
+   "id": "JOS",
+   "name": "Joshua",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 24
+  },
+  {
+   "id": "JDG",
+   "name": "Judges",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 21
+  },
+  {
+   "id": "RUT",
+   "name": "Ruth",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 4
+  },
+  {
+   "id": "1SA",
+   "name": "1 Samuel",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 31
+  },
+  {
+   "id": "2SA",
+   "name": "2 Samuel",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 24
+  },
+  {
+   "id": "1KI",
+   "name": "1 Kings",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 22
+  },
+  {
+   "id": "2KI",
+   "name": "2 Kings",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 25
+  },
+  {
+   "id": "1CH",
+   "name": "1 Chronicles",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 29
+  },
+  {
+   "id": "2CH",
+   "name": "2 Chronicles",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 36
+  },
+  {
+   "id": "EZR",
+   "name": "Ezra",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 10
+  },
+  {
+   "id": "NEH",
+   "name": "Nehemiah",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 13
+  },
+  {
+   "id": "TOB",
+   "name": "Tobit",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 14
+  },
+  {
+   "id": "JDT",
+   "name": "Judith",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 16
+  },
+  {
+   "id": "EST",
+   "name": "Esther",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 10
+  },
+  {
+   "id": "JOB",
+   "name": "Job",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 42
+  },
+  {
+   "id": "PSA",
+   "name": "Psalms",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 150
+  },
+  {
+   "id": "PRO",
+   "name": "Proverbs",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 31
+  },
+  {
+   "id": "ECC",
+   "name": "Ecclesiastes",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 12
+  },
+  {
+   "id": "SNG",
+   "name": "Song of Songs",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 8
+  },
+  {
+   "id": "WIS",
+   "name": "Wisdom",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 19
+  },
+  {
+   "id": "SIR",
+   "name": "Sirach",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 51
+  },
+  {
+   "id": "ISA",
+   "name": "Isaiah",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 66
+  },
+  {
+   "id": "JER",
+   "name": "Jeremiah",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 52
+  },
+  {
+   "id": "LAM",
+   "name": "Lamentations",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 5
+  },
+  {
+   "id": "BAR",
+   "name": "Baruch",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 6
+  },
+  {
+   "id": "EZK",
+   "name": "Ezekiel",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 48
+  },
+  {
+   "id": "DAN",
+   "name": "Daniel",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 14
+  },
+  {
+   "id": "HOS",
+   "name": "Hosea",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 14
+  },
+  {
+   "id": "JOL",
+   "name": "Joel",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 4
+  },
+  {
+   "id": "AMO",
+   "name": "Amos",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 9
+  },
+  {
+   "id": "OBA",
+   "name": "Obadiah",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 1
+  },
+  {
+   "id": "JON",
+   "name": "Jonah",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 4
+  },
+  {
+   "id": "MIC",
+   "name": "Micah",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 7
+  },
+  {
+   "id": "NAM",
+   "name": "Nahum",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 3
+  },
+  {
+   "id": "HAB",
+   "name": "Habakkuk",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 3
+  },
+  {
+   "id": "ZEP",
+   "name": "Zephaniah",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 3
+  },
+  {
+   "id": "HAG",
+   "name": "Haggai",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 2
+  },
+  {
+   "id": "ZEC",
+   "name": "Zechariah",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 14
+  },
+  {
+   "id": "MAL",
+   "name": "Malachi",
+   "group": "shared",
+   "source": "brenton",
+   "chapters": 3
+  },
+  {
+   "id": "PS151",
+   "name": "Psalm 151",
+   "group": "extra",
+   "source": "brenton",
+   "chapters": 1
+  },
+  {
+   "id": "1ES",
+   "name": "1 Esdras (Ezra Kali)",
+   "group": "extra",
+   "source": "brenton",
+   "chapters": 9
+  },
+  {
+   "id": "2ES",
+   "name": "2 Esdras (Ezra Sutuel)",
+   "group": "extra",
+   "source": "kjva",
+   "chapters": 16,
+   "note": "The Ethiopian Ezra Sutuel corresponds to chapters 3 to 14."
+  },
+  {
+   "id": "MAN",
+   "name": "Prayer of Manasseh",
+   "group": "extra",
+   "source": "brenton",
+   "chapters": 1
+  },
+  {
+   "id": "ENO",
+   "name": "1 Enoch",
+   "group": "extra",
+   "source": "charles-enoch",
+   "chapters": 108
+  },
+  {
+   "id": "JUB",
+   "name": "Jubilees",
+   "group": "extra",
+   "source": "charles-jubilees",
+   "chapters": 50
+  }
+ ],
+ "unavailable": [
+  {
+   "name": "1 Meqabyan",
+   "group": "extra",
+   "why": "no English translation with a clear free licence: the only one online (Wikisource) is marked for deletion"
+  },
+  {
+   "name": "2 Meqabyan",
+   "group": "extra",
+   "why": "no English translation with a clear free licence: the only one online (Wikisource) is marked for deletion"
+  },
+  {
+   "name": "3 Meqabyan",
+   "group": "extra",
+   "why": "no English translation with a clear free licence: the only one online (Wikisource) is marked for deletion"
+  },
+  {
+   "name": "4 Baruch (Paralipomena of Jeremiah)",
+   "group": "extra",
+   "why": "no public-domain English text found in a usable form"
+  },
+  {
+   "name": "Sinodos",
+   "group": "broader",
+   "why": "part of the broader Ethiopian canon; no free English text in a usable form"
+  },
+  {
+   "name": "Book of the Covenant",
+   "group": "broader",
+   "why": "part of the broader Ethiopian canon; no free English text in a usable form"
+  },
+  {
+   "name": "Ethiopic Clement",
+   "group": "broader",
+   "why": "part of the broader Ethiopian canon; no free English text in a usable form"
+  },
+  {
+   "name": "Didascalia",
+   "group": "broader",
+   "why": "part of the broader Ethiopian canon; no free English text in a usable form"
+  }
+ ]
+}
