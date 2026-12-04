@@ -208,3 +208,37 @@ describe("AI reflection checks", () => {
     });
   });
 });
+
+import { COUNSEL_NOTES } from "@/data/counsel-notes";
+import { COUNSEL_TOPICS } from "@/data/counsel-topics";
+import { notesReflection } from "@/lib/counsel/compose";
+
+describe("checked verse notes", () => {
+  it("cover every topic verse and nothing else", () => {
+    for (const tp of COUNSEL_TOPICS) {
+      const n = COUNSEL_NOTES[tp.id];
+      if (!n) throw new Error(`no notes for ${tp.id}`);
+      expect(Object.keys(n.notes).sort(), tp.id).toEqual([...tp.verses].sort());
+      expect(n.today.length, tp.id).toBeGreaterThan(20);
+      for (const [k, v] of Object.entries(n.notes)) {
+        // Lowercase, so it reads on from "… tells you that", unless it starts with a name.
+        expect(v, `${tp.id} ${k}`).toMatch(/^([a-z"']|(God|Jesus|Christ|Mary|Peter|Thomas)\b)/);
+        expect(v, `${tp.id} ${k}`).toMatch(/\.$/);
+      }
+    }
+    expect(Object.keys(COUNSEL_NOTES).sort()).toEqual(COUNSEL_TOPICS.map((x) => x.id).sort());
+  });
+
+  it("builds a reflection from the shown verses that have notes", () => {
+    const text = notesReflection(["anxiety"], ["MAT.6.25-27", "LUK.12.22", "1PE.5.7", "PHP.4.6-7"]);
+    expect(text).toBe(
+      "Matthew 6:25-27 tells you that your Father feeds the birds and values you far more, and worrying cannot add a single hour to your life. " +
+        "1 Peter 5:7 reminds you that you can hand all your cares to God, because he cares for you. " +
+        "Philippians 4:6-7 shows you that you can turn each worry into a prayer, with thanksgiving, and God's peace will guard your heart and mind. " +
+        "Today, you can " +
+        COUNSEL_NOTES["anxiety"]?.today,
+    );
+    expect(notesReflection([], ["MAT.6.25-27"])).toBeNull();
+    expect(notesReflection(["anxiety"], ["LUK.12.22"])).toBeNull();
+  });
+});

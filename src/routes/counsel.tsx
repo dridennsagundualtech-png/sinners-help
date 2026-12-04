@@ -22,6 +22,7 @@ import { detectCrisis, relatedFor, retrieve, spanOf, type Passage } from "@/lib/
 import {
   CRISIS_HELP,
   counselActions,
+  notesReflection,
   counselText,
   type CounselAction,
 } from "@/lib/counsel/compose";
@@ -413,6 +414,14 @@ function Reflection({ current }: { current: Current }) {
   const [note, setNote] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const started = useRef(false);
+  const checked = useMemo(
+    () =>
+      notesReflection(
+        current.entry.topicIds,
+        current.passages.map((p) => p.key),
+      ),
+    [current],
+  );
 
   const write = async () => {
     if (writing) return;
@@ -456,7 +465,7 @@ function Reflection({ current }: { current: Current }) {
   };
 
   useEffect(() => {
-    if (!started.current && !stored && status.kind === "ready" && prefs.autoReflect) {
+    if (!checked && !started.current && !stored && status.kind === "ready" && prefs.autoReflect) {
       started.current = true;
       void write();
     }
@@ -465,6 +474,22 @@ function Reflection({ current }: { current: Current }) {
 
   useEffect(() => () => abort.current?.abort(), []);
 
+  if (checked)
+    return (
+      <div className="mt-4 border-t pt-4">
+        <h3 className="rubric">
+          {t("Reflection", "Pagninilay")}
+          {TL ? " (sa Ingles)" : ""}
+        </h3>
+        <p className="mt-1 font-serif text-[1.2rem] leading-relaxed">{checked}</p>
+        <p className="mt-2 text-[0.88rem] text-muted-foreground">
+          {t(
+            "Written beforehand for these verses and checked against them. It is not a priest or a doctor.",
+            "Isinulat nang maaga para sa mga talatang ito at sinuri laban sa mga ito. Hindi ito pari o doktor.",
+          )}
+        </p>
+      </div>
+    );
   if (!aiSupported()) return null;
   const text = live ?? stored;
 

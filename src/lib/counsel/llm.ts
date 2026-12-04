@@ -489,8 +489,8 @@ export interface ModelWriter {
 }
 
 /** How each sentence starts; the app writes these, the model finishes them. */
-const LEADS = ["tells you that", "reminds you that", "shows you that"];
-const CLOSING = "Today, you can";
+export const LEADS = ["tells you that", "reminds you that", "shows you that"];
+export const CLOSING = "Today, you can";
 
 /** Whether the model has finished the sentence it is writing. */
 export const endsSentence = (text: string) =>

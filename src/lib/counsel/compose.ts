@@ -8,6 +8,8 @@ import { MYSTERY_SETS, type MysterySetId } from "@/data/rosary";
 import { prayerById } from "@/data/prayers";
 import { guideById } from "@/data/practices";
 import { TL, t } from "@/lib/lang";
+import { COUNSEL_NOTES } from "@/data/counsel-notes";
+import { CLOSING, LEADS, refOfKey } from "./llm";
 
 export interface CounselAction {
   id: string;
@@ -103,3 +105,23 @@ export const CRISIS_HELP = {
       "Sa labas ng Pilipinas, tumawag sa lokal na emergency number.",
     ),
 };
+
+/**
+ * A reflection made from the checked notes (data/counsel-notes.ts) for the matched situations:
+ * "<verse> tells you that <note>" for up to three shown verses that have one, then "Today, you can
+ * <today>". Null when none of the shown verses has a note, so the screen can offer the AI instead.
+ */
+export function notesReflection(topicIds: string[], passageKeys: string[], max = 3): string | null {
+  const topics = topicIds.map((id) => COUNSEL_NOTES[id]).filter((x) => !!x);
+  const first = topics[0];
+  if (!first) return null;
+  const lines: string[] = [];
+  for (const key of passageKeys) {
+    const note = topics.map((tp) => tp.notes[key]).find((n) => !!n);
+    if (!note) continue;
+    lines.push(`${refOfKey(key)} ${LEADS[lines.length % LEADS.length]} ${note}`);
+    if (lines.length >= max) break;
+  }
+  if (!lines.length) return null;
+  return [...lines, `${CLOSING} ${first.today}`].join(" ");
+}

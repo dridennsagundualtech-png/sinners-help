@@ -17,6 +17,7 @@ All content ships inside the app; nothing is fetched from the internet.
 | `confession.ts` | Examination of conscience | sections of `{ id, text }` (keep ids stable: ticks are saved by id) |
 | `plans.ts` | Reading plans | `days: [[{ book, chapter }]]` |
 | `counsel-topics.ts` | Ask Scripture situations (lust, anger, anxiety, grief…) | `{ id, title {en, tl}, words[], tl[], verses[] (BOOK.ch.v or BOOK.ch.v-v2), counsel {en, tl}, actions[], weight? }`; plus `CRISIS_WORDS` |
+| `counsel-notes.ts` | Checked reflections for each situation's verses, shown instead of the AI when a question matches | `COUNSEL_NOTES[topicId] = { notes: { [verseKey]: clause after "… tells you that" }, today: clause after "Today, you can" }`; keys must equal the topic's `verses` (tested) |
 
 ## Ask Scripture search data
 
