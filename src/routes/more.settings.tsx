@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Languages, Moon, Sun, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Btn, List, Page, Section, Switch } from "@/components/app-ui";
-import { NativeAiSettings } from "@/components/native-ai-settings";
+import { AskScriptureSettings } from "@/components/ask-scripture-settings";
 import { TEXT_SCALES, useSettings, type Settings, type VoiceId } from "@/lib/settings";
 import { TRANSLATIONS, useTranslation, type TranslationId } from "@/data/bible";
 import { isNative, scheduleReminders, updateWidget } from "@/lib/native";
@@ -400,7 +400,7 @@ function SettingsPage() {
         )}
       </Section>
 
-      <NativeAiSettings />
+      <AskScriptureSettings />
 
       <p className="mt-10 text-[0.9rem] text-muted-foreground">
         {t(

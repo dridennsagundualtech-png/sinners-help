@@ -1,16 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import {
-  Bookmark,
-  ChevronDown,
-  ChevronRight,
-  Download,
-  Phone,
-  Square,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Bookmark, ChevronDown, ChevronRight, Phone, Square, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Btn, IconBtn, List, Page, Section, Switch } from "@/components/app-ui";
+import { Btn, IconBtn, List, Page, Section } from "@/components/app-ui";
 import { PassageView, spanLabel } from "@/components/counsel-parts";
 import { VerseActions } from "@/components/verse-actions";
 import { COUNSEL_TOPICS } from "@/data/counsel-topics";
@@ -28,7 +19,6 @@ import {
   type CounselAction,
 } from "@/lib/counsel/compose";
 import {
-  clearCounsel,
   deleteCounsel,
   putCounsel,
   useCounselHistory,
@@ -36,12 +26,8 @@ import {
   type CounselEntry,
 } from "@/lib/counsel/history";
 import {
-  AI_MODEL,
   aiSupported,
-  cancelDownload,
   checkModel,
-  deleteModel,
-  downloadModel,
   reflectionContext,
   useAiStatus,
   writeReflection,
@@ -209,7 +195,6 @@ function CounselPage() {
       {current && <Answer key={current.entry.id} current={current} />}
 
       <HistoryList activeId={current?.entry.id} />
-      <AiSettings />
     </Page>
   );
 }
@@ -558,67 +543,16 @@ function Reflection({ current }: { current: Current }) {
           )}
         </Btn>
       )}
-      {!big &&
-        (status.kind === "none" || status.kind === "downloading" || status.kind === "error") && (
-          <AiDownloadCard />
-        )}
-    </div>
-  );
-}
-
-function AiDownloadCard() {
-  const status = useAiStatus();
-  const mb = (n: number) => Math.round(n / (1024 * 1024));
-  return (
-    <div>
-      <h3 className="font-semibold">
-        {t(
-          "Add a written reflection (optional)",
-          "Magdagdag ng nakasulat na pagninilay (opsyonal)",
-        )}
-      </h3>
-      <p className="mt-1 text-[0.95rem] text-muted-foreground">
-        {t(
-          `A small AI can write a few sentences from these verses. It is a one-time download of about ${AI_MODEL.approxMB} MB (Wi-Fi recommended). After that it works offline, and your questions never leave this phone.`,
-          `Kaya ng isang maliit na AI na sumulat ng ilang pangungusap mula sa mga talatang ito. Isang beses lang itong ida-download, mga ${AI_MODEL.approxMB} MB (mas mabuti sa Wi-Fi). Pagkatapos, gumagana na ito nang offline, at hindi lalabas sa teleponong ito ang iyong mga tanong.`,
-        )}
-      </p>
-      {status.kind === "downloading" ? (
-        <div className="mt-3">
-          <div
-            className="h-2 overflow-hidden rounded-full bg-secondary"
-            role="progressbar"
-            aria-valuenow={Math.round((status.loaded / status.total) * 100)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <div
-              className="h-full bg-primary transition-[width]"
-              style={{ width: `${Math.min(100, (status.loaded / status.total) * 100)}%` }}
-            />
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <span className="text-[0.95rem] text-muted-foreground">
-              {mb(status.loaded)} / {mb(status.total)} MB
-            </span>
-            <Btn variant="ghost" onClick={cancelDownload} className="px-3">
-              <X className="size-4" aria-hidden /> {t("Cancel", "Kanselahin")}
-            </Btn>
-          </div>
-        </div>
-      ) : (
-        <>
-          {status.kind === "error" && <p className="mt-2 text-rubric">{status.message}</p>}
-          <Btn variant="outline" className="mt-3" onClick={() => void downloadModel()}>
-            <Download className="size-5" aria-hidden />
-            {status.kind === "error"
-              ? t("Try again", "Subukang muli")
-              : t(
-                  `Download the AI (${AI_MODEL.approxMB} MB)`,
-                  `I-download ang AI (${AI_MODEL.approxMB} MB)`,
-                )}
-          </Btn>
-        </>
+      {!ready && !writing && !stored && (
+        <p className="mt-1 text-[0.95rem] text-muted-foreground">
+          {t(
+            "An offline AI can write a short reflection from these verses. ",
+            "Maaaring sumulat ng maikling pagninilay mula sa mga talatang ito ang offline AI. ",
+          )}
+          <Link to="/more/settings" className="text-primary underline underline-offset-4">
+            {t("Add one in Settings", "Magdagdag sa Settings")}
+          </Link>
+        </p>
       )}
     </div>
   );
@@ -660,61 +594,6 @@ function HistoryList({ activeId }: { activeId: string | undefined }) {
           </li>
         ))}
       </ul>
-    </Section>
-  );
-}
-
-function AiSettings() {
-  const [prefs, setPrefs] = useCounselPrefs();
-  const status = useAiStatus();
-  const [history] = useCounselHistory();
-  return (
-    <Section title={t("Privacy and AI", "Privacy at AI")}>
-      <List>
-        <Switch
-          label={t("Keep my questions on this phone", "Itago ang mga tanong ko sa teleponong ito")}
-          detail={t(
-            "Turn off to forget each question when you leave. Saved ones stay.",
-            "I-off para makalimutan ang bawat tanong pag-alis mo. Mananatili ang mga naka-save.",
-          )}
-          checked={prefs.keep}
-          onChange={(v) => {
-            setPrefs({ keep: v });
-            if (!v) clearCounsel(true);
-          }}
-        />
-        {aiSupported() && (
-          <Switch
-            label={t("Write reflections automatically", "Awtomatikong sumulat ng pagninilay")}
-            detail={t("When the offline AI is downloaded.", "Kapag na-download na ang offline AI.")}
-            checked={prefs.autoReflect}
-            onChange={(v) => setPrefs({ autoReflect: v })}
-          />
-        )}
-      </List>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {history.length > 0 && (
-          <Btn variant="outline" onClick={() => clearCounsel(false)}>
-            <Trash2 className="size-5" aria-hidden />{" "}
-            {t("Delete all questions", "Burahin lahat ng tanong")}
-          </Btn>
-        )}
-        {(status.kind === "ready" || status.kind === "loading") && (
-          <Btn variant="outline" onClick={() => void deleteModel()}>
-            <Trash2 className="size-5" aria-hidden />{" "}
-            {t(
-              `Remove the AI (${AI_MODEL.approxMB} MB)`,
-              `Alisin ang AI (${AI_MODEL.approxMB} MB)`,
-            )}
-          </Btn>
-        )}
-      </div>
-      <p className="mt-4 text-[0.9rem] text-muted-foreground">
-        {t(
-          "Verses are found on this phone by meaning (all-MiniLM-L6-v2) and by words. The optional AI is SmolLM2 360M Instruct, run by llama.cpp. Nothing you type is sent anywhere.",
-          "Hinahanap ang mga talata sa teleponong ito ayon sa kahulugan (all-MiniLM-L6-v2) at sa mga salita. Ang opsyonal na AI ay SmolLM2 360M Instruct, pinatatakbo ng llama.cpp. Walang ipinapadala kahit saan ang anumang isinusulat mo.",
-        )}
-      </p>
     </Section>
   );
 }
