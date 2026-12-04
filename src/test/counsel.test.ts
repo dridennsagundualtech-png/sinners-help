@@ -75,10 +75,26 @@ describe("AI reflection checks", () => {
     { key: "PHP.4.6-7", text: "Be anxious about nothing. But in all things, with prayer" },
   ];
   it("reads references in text", () =>
-    expect(referencesIn("See Matthew 6:26 and Psalm 23:1.")).toEqual([
-      { book: "MAT", ch: 6, v: 26 },
-      { book: "PSA", ch: 23, v: 1 },
+    expect(referencesIn("See Matthew 6:26-27 and Psalm 23:1.")).toEqual([
+      { book: "MAT", ch: 6, v: 26, to: 27 },
+      { book: "PSA", ch: 23, v: 1, to: 1 },
     ]));
+  it("drops a range that runs past the given verses", () => {
+    const r = checkReflection(
+      "Forgive, as Matthew 6:25-30 says. God cares for you (Matthew 6:25-27).",
+      given,
+    );
+    expect(r.removed).toBe(1);
+    expect(r.text).toBe("God cares for you (Matthew 6:25-27).");
+  });
+  it("stops at chat markers the model writes out", () => {
+    const raw =
+      "You are loved by God, who knows what you need and cares for you.<|im_end|>\n<|im_start|>user\nMy situation: money";
+    expect(endsReflection(raw)).toBe(true);
+    expect(checkReflection(raw, given).text).toBe(
+      "You are loved by God, who knows what you need and cares for you.",
+    );
+  });
   it("keeps sentences that cite given verses and notes them", () => {
     const r = checkReflection(
       "Jesus asks you not to worry (Matthew 6:25). Pray with thanksgiving, as Philippians 4:6 says.\nVerses: Matthew 6:25, Philippians 4:6",
@@ -122,11 +138,16 @@ describe("AI reflection checks", () => {
     );
     expect(p).toContain('Matthew 6:25-27: "Be not solicitous"');
     expect(p).toContain("My situation: I worry");
+    expect(p).toContain("Speak to me as 'you'");
     expect(SYSTEM_PROMPT).toContain("Never invent verses");
     const chat = reflectionChat("I worry", [], []);
     expect(chat.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
     expect(chat[2]?.content).toMatch(/\nVerses: Ephesians 4:26/);
     expect(chat.at(-1)?.content).toContain("My situation: I worry");
+  });
+  it("leaves out Lamentations' Hebrew letters", async () => {
+    const [p] = await reflectionContext(["LAM.3.25"]);
+    expect(p?.text.startsWith("The Lord is good")).toBe(true);
   });
   it("reads the verses the model is given from the Bible", async () => {
     const [p] = await reflectionContext(["1PE.5.7"]);

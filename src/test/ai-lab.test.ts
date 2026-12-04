@@ -14,6 +14,7 @@ import {
   checkReflection,
   endsReflection,
   N_PREDICT,
+  PREFILL,
   reflectionChat,
   reflectionContext,
   SAMPLING,
@@ -32,9 +33,9 @@ const QUESTIONS = [
   "I feel like God could never forgive what I did",
 ];
 const VARIANTS = [
-  { name: "app", example: true, temp: SAMPLING.temp },
-  { name: "no example", example: false, temp: SAMPLING.temp },
-  { name: "app, temp 0.6", example: true, temp: 0.6 },
+  { name: "app", example: true, prefill: PREFILL, temp: SAMPLING.temp },
+  { name: "app without the first word", example: true, prefill: "", temp: SAMPLING.temp },
+  { name: "app, temp 0.2", example: true, prefill: PREFILL, temp: 0.2 },
 ];
 
 /** SmolLM2's chat template (ChatML), as llama.cpp applies it in the app. */
@@ -64,10 +65,11 @@ describe.skipIf(!MODEL)("AI prompt lab", () => {
       const practices = counselActions(found.topics.map((x) => x.topic)).map((a) => a.label);
       log(`\n## ${q}\nVerses: ${passages.map((p) => p.ref).join("; ")}`);
       for (const v of VARIANTS) {
-        const prompt = chatml(reflectionChat(q, passages, practices, { example: v.example }));
+        const prompt =
+          chatml(reflectionChat(q, passages, practices, { example: v.example })) + v.prefill;
         await seq.clearHistory();
         const stop = new AbortController();
-        let raw = "";
+        let raw = v.prefill;
         const t0 = Date.now();
         await new LlamaCompletion({ contextSequence: seq }).generateCompletion(prompt, {
           maxTokens: N_PREDICT,

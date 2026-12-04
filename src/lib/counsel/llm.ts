@@ -241,6 +241,8 @@ export const N_PREDICT = 200;
 /** How many of the retrieved passages the AI reads: fewer means a faster answer on a phone. */
 export const REFLECTION_PASSAGES = 3;
 export const SAMPLING = { temp: 0.35, top_p: 0.9, top_k: 40, penalty_repeat: 1.15 };
+/** The answer's first word, written for the model so it speaks to the person, not as them. */
+export const PREFILL = "You";
 
 export const SYSTEM_PROMPT = [
   "You are a faithful Catholic spiritual companion inside the Sinner's Cure app.",
@@ -313,7 +315,7 @@ export function buildPrompt(
     ...verses,
     ...(practices.length ? ["", `Practices the app can open: ${practices.join("; ")}.`] : []),
     "",
-    "Write a short reflection for me from these verses, in your own words. End with a line that starts with 'Verses:' and lists the references you used.",
+    "Speak to me as 'you', in 3 to 5 short sentences of your own words: what do these verses say to my situation? End with a line that starts with 'Verses:' and lists the references you used.",
   ].join("\n");
 }
 
@@ -345,7 +347,12 @@ export async function reflectionContext(keys: string[]): Promise<ContextPassage[
   for (const key of keys.slice(0, REFLECTION_PASSAGES)) {
     const [book, ch, from, , to] = spanOf(key);
     const chapter = (await getSource().book(book))[ch - 1] ?? [];
-    out.push({ key, ref: refOfKey(key), text: chapter.slice(from - 1, to).join(" ") });
+    // Lamentations' verses start with their Hebrew letter ("TETH. "), which the model would copy.
+    const text = chapter
+      .slice(from - 1, to)
+      .map((v) => v.replace(/^[A-Z]{2,}\.\s+/, ""))
+      .join(" ");
+    out.push({ key, ref: refOfKey(key), text });
   }
   return out;
 }
@@ -362,9 +369,17 @@ const REF = new RegExp(
   "gi",
 );
 
+export interface WrittenRef {
+  book: string;
+  ch: number;
+  v: number;
+  /** Last verse of a range like "Matthew 6:25-27"; the same as `v` for one verse. */
+  to: number;
+}
+
 /** Book and chapter:verse references written in a text, e.g. "Matthew 6:34". */
-export function referencesIn(text: string): { book: string; ch: number; v: number }[] {
-  const out: { book: string; ch: number; v: number }[] = [];
+export function referencesIn(text: string): WrittenRef[] {
+  const out: WrittenRef[] = [];
   for (const m of text.matchAll(REF)) {
     const name = (m[1] ?? "").replace(/\s+/g, " ").toLowerCase();
     const book = BOOKS.find(
@@ -375,17 +390,22 @@ export function referencesIn(text: string): { book: string; ch: number; v: numbe
         (name.startsWith("revelation") && b.id === "REV") ||
         (name === "apocalypse" && b.id === "REV"),
     );
-    if (book) out.push({ book: book.id, ch: Number(m[2]), v: Number(m[3]) });
+    if (book)
+      out.push({ book: book.id, ch: Number(m[2]), v: Number(m[3]), to: Number(m[4] ?? m[3]) });
   }
   return out;
 }
 
-/** The model's own list of references, which the app replaces with tappable ones. */
-const LIST = /\n\s*(?:bible\s+)?(?:verses?|references?|sources?)(?:\s+used)?\s*:/i;
+/**
+ * Where the reflection ends: the model's own list of references (the app shows tappable ones),
+ * or a chat marker such as "<|im_end|>" written out as text, after which it would make up a
+ * new turn of the conversation.
+ */
+const END = /\n\s*(?:bible\s+)?(?:verses?|references?|sources?)(?:\s+used)?\s*:|<\|/i;
 const LABEL = /^\s*(?:bible\s+)?(?:verses?|references?)\s*:\s*/i;
 
-/** Whether the model has finished the reflection and started listing references. */
-export const endsReflection = (text: string) => LIST.test(text.trimStart());
+/** Whether the model has finished the reflection. */
+export const endsReflection = (text: string) => END.test(text.trimStart());
 
 const words = (s: string) =>
   s
@@ -423,23 +443,21 @@ export function checkReflection(
   raw: string,
   passages: { key: string; text?: string }[],
 ): CheckedReflection {
-  const inside = (r: { book: string; ch: number; v: number }) =>
+  const passageOf = (book: string, ch: number, v: number) =>
     passages.find((p) => {
       const [b, c, vs = ""] = p.key.split(".");
       const [a = "0", z] = vs.split("-");
-      return b === r.book && Number(c) === r.ch && r.v >= Number(a) && r.v <= Number(z ?? a);
+      return b === book && Number(c) === ch && v >= Number(a) && v <= Number(z ?? a);
     });
+  // A range counts only if both its ends are in verses the model was given.
+  const inside = (r: WrittenRef) =>
+    passageOf(r.book, r.ch, r.to) ? passageOf(r.book, r.ch, r.v) : undefined;
   const grams = new Set<string>();
   for (const p of passages) {
     const w = words(p.text ?? "");
     for (let i = 0; i + 4 <= w.length; i++) grams.add(w.slice(i, i + 4).join(" "));
   }
-  const body = (
-    raw
-      .replace(/<\|[^|]*\|>/g, "")
-      .trimStart()
-      .split(LIST)[0] ?? ""
-  )
+  const body = (raw.trimStart().split(END)[0] ?? "")
     .replace(LABEL, "")
     .replace(/\[\d+\]\s*/g, "")
     .replace(/(^|\s)\d\)\s+/g, "$1")
@@ -462,7 +480,7 @@ export function checkReflection(
     for (const r of refs) used.add(inside(r)!.key);
     return true;
   });
-  for (const r of referencesIn(raw)) {
+  for (const r of referencesIn(body)) {
     const p = inside(r);
     if (p) used.add(p.key);
   }
@@ -509,6 +527,7 @@ export async function writeReflection(
     else break;
     prompt = await format();
   }
+  prompt += PREFILL;
   // Stops at the model's own list of references, or when the person presses Stop.
   const stop = new AbortController();
   const onAbort = () => stop.abort();
@@ -522,9 +541,9 @@ export async function writeReflection(
       sampling: SAMPLING,
       abortSignal: stop.signal,
       onNewToken: (_t, _p, text) => {
-        raw = text;
-        if (endsReflection(text)) stop.abort();
-        else onText(checkReflection(text, use).text);
+        raw = PREFILL + text;
+        if (endsReflection(raw)) stop.abort();
+        else onText(checkReflection(raw, use).text);
       },
     });
   } finally {
