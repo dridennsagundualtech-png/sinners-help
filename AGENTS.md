@@ -1,11 +1,11 @@
-
 # Sinner's Help
 
 This folder is a standalone offline app, disconnected from Lovable. It has nothing to do with the ChartPilot app in the rest of this repo.
 
 ## Architecture
+
 - Fully offline: no server, no backend, no external URLs. Everything ships inside the APK.
-- All content lives in `src/data/` and `public/bible/` (formats in `src/data/README.md`). Generated files come from `scripts/`; edit the scripts, not the output.
+- All content lives in `src/data/` and `public/bible/` (formats in `src/data/README.md`). The Ethiopian canon in `public/ethiopic/` is reference only: never add it to `TRANSLATIONS` or let search, the Mass, the Rosary or Ask Scripture read it. Generated files come from `scripts/`; edit the scripts, not the output.
 - All persistence goes through `src/lib/storage.ts` (`useLocal`, keys prefixed `sc.`) so components stay in sync.
 - `getToday(date)` in `src/lib/today.ts` is the single pure source for Today content; the widget and the daily notifications use it too.
 - The Church calendar (`src/lib/calendar.ts`) and the Mass of the day (`src/lib/mass-day.ts`) are computed offline for any year. `bun run test` checks every day of 2026-2028 has readings; keep that passing.

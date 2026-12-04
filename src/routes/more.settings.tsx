@@ -1,10 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Languages, Moon, Sun, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Btn, List, Page, Section, Switch } from "@/components/app-ui";
 import { AskScriptureSettings } from "@/components/ask-scripture-settings";
 import { TEXT_SCALES, useSettings, type Settings, type VoiceId } from "@/lib/settings";
 import { TRANSLATIONS, useTranslation, type TranslationId } from "@/data/bible";
+import { ETHIOPIC_NAME } from "@/data/ethiopic";
 import { isNative, scheduleReminders, updateWidget } from "@/lib/native";
 import { LANG, t, type Lang } from "@/lib/lang";
 import {
@@ -233,12 +234,26 @@ function SettingsPage() {
               onClick={() => setTr(id)}
               className="flex-col items-start py-3 text-left"
             >
-              <span>{TRANSLATIONS[id].name}</span>
+              <span>
+                {TRANSLATIONS[id].name} {t("(Catholic)", "(Katoliko)")}
+              </span>
               <span className="text-[0.95rem] font-normal text-muted-foreground">
                 {TRANSLATIONS[id].about}
               </span>
             </Choice>
           ))}
+          <Link
+            to="/more/ethiopic"
+            className="flex min-h-12 flex-col items-start rounded-xl border border-dashed border-input px-4 py-3 text-left"
+          >
+            <span className="font-semibold">{ETHIOPIC_NAME}</span>
+            <span className="text-[0.95rem] text-muted-foreground">
+              {t(
+                "Reference only: opens a separate reader. It is never the app's Bible and is never used for readings, the Rosary, search or Ask Scripture.",
+                "Sanggunian lamang: nagbubukas ng hiwalay na pambasa. Hindi ito kailanman ang Bibliya ng app at hindi ginagamit sa mga pagbasa, Rosaryo, paghahanap o Magtanong sa Kasulatan.",
+              )}
+            </span>
+          </Link>
         </div>
         <p className="mt-3 text-[0.95rem] text-muted-foreground">
           {t(

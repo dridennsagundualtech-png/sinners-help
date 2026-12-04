@@ -18,6 +18,7 @@ import { Route as RosaryRouteImport } from './routes/rosary'
 import { Route as LearnIdRouteImport } from './routes/learn.$id'
 import { Route as MoreIndexRouteImport } from './routes/more.index'
 import { Route as MoreAboutRouteImport } from './routes/more.about'
+import { Route as MoreEthiopicRouteImport } from './routes/more.ethiopic'
 import { Route as MoreIntentionsRouteImport } from './routes/more.intentions'
 import { Route as MoreSavedRouteImport } from './routes/more.saved'
 import { Route as MoreSettingsRouteImport } from './routes/more.settings'
@@ -71,6 +72,11 @@ const MoreIndexRoute = MoreIndexRouteImport.update({
 const MoreAboutRoute = MoreAboutRouteImport.update({
   id: '/more/about',
   path: '/more/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MoreEthiopicRoute = MoreEthiopicRouteImport.update({
+  id: '/more/ethiopic',
+  path: '/more/ethiopic',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MoreIntentionsRoute = MoreIntentionsRouteImport.update({
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/rosary': typeof RosaryRoute
   '/learn/$id': typeof LearnIdRoute
   '/more/about': typeof MoreAboutRoute
+  '/more/ethiopic': typeof MoreEthiopicRoute
   '/more/intentions': typeof MoreIntentionsRoute
   '/more/saved': typeof MoreSavedRoute
   '/more/settings': typeof MoreSettingsRoute
@@ -148,6 +155,7 @@ export interface FileRoutesByTo {
   '/rosary': typeof RosaryRoute
   '/learn/$id': typeof LearnIdRoute
   '/more/about': typeof MoreAboutRoute
+  '/more/ethiopic': typeof MoreEthiopicRoute
   '/more/intentions': typeof MoreIntentionsRoute
   '/more/saved': typeof MoreSavedRoute
   '/more/settings': typeof MoreSettingsRoute
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/rosary': typeof RosaryRoute
   '/learn/$id': typeof LearnIdRoute
   '/more/about': typeof MoreAboutRoute
+  '/more/ethiopic': typeof MoreEthiopicRoute
   '/more/intentions': typeof MoreIntentionsRoute
   '/more/saved': typeof MoreSavedRoute
   '/more/settings': typeof MoreSettingsRoute
@@ -191,6 +200,7 @@ export interface FileRouteTypes {
     | '/rosary'
     | '/learn/$id'
     | '/more/about'
+    | '/more/ethiopic'
     | '/more/intentions'
     | '/more/saved'
     | '/more/settings'
@@ -211,6 +221,7 @@ export interface FileRouteTypes {
     | '/rosary'
     | '/learn/$id'
     | '/more/about'
+    | '/more/ethiopic'
     | '/more/intentions'
     | '/more/saved'
     | '/more/settings'
@@ -231,6 +242,7 @@ export interface FileRouteTypes {
     | '/rosary'
     | '/learn/$id'
     | '/more/about'
+    | '/more/ethiopic'
     | '/more/intentions'
     | '/more/saved'
     | '/more/settings'
@@ -252,6 +264,7 @@ export interface RootRouteChildren {
   RosaryRoute: typeof RosaryRoute
   LearnIdRoute: typeof LearnIdRoute
   MoreAboutRoute: typeof MoreAboutRoute
+  MoreEthiopicRoute: typeof MoreEthiopicRoute
   MoreIntentionsRoute: typeof MoreIntentionsRoute
   MoreSavedRoute: typeof MoreSavedRoute
   MoreSettingsRoute: typeof MoreSettingsRoute
@@ -329,6 +342,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MoreAboutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/more/ethiopic': {
+      id: '/more/ethiopic'
+      path: '/more/ethiopic'
+      fullPath: '/more/ethiopic'
+      preLoaderRoute: typeof MoreEthiopicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/more/intentions': {
       id: '/more/intentions'
       path: '/more/intentions'
@@ -404,6 +424,7 @@ const rootRouteChildren: RootRouteChildren = {
   RosaryRoute: RosaryRoute,
   LearnIdRoute: LearnIdRoute,
   MoreAboutRoute: MoreAboutRoute,
+  MoreEthiopicRoute: MoreEthiopicRoute,
   MoreIntentionsRoute: MoreIntentionsRoute,
   MoreSavedRoute: MoreSavedRoute,
   MoreSettingsRoute: MoreSettingsRoute,

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   BookHeart,
+  BookOpen,
   Bookmark,
   HeartHandshake,
   Info,
@@ -8,6 +9,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { List, Page, Row, Section } from "@/components/app-ui";
+import { ETHIOPIC_NAME, useEthiopicShown } from "@/data/ethiopic";
 import { PLANS } from "@/data/plans";
 import { usePlanProgress } from "@/lib/plans-store";
 import { lastWeek, useStreak } from "@/lib/streak";
@@ -21,6 +23,7 @@ function MorePage() {
   const { streak, days, best } = useStreak();
   const [progress] = usePlanProgress();
   const week = lastWeek(days);
+  const [ethiopic, setEthiopic] = useEthiopicShown();
 
   return (
     <Page title={t("More", "Iba pa")}>
@@ -95,6 +98,42 @@ function MorePage() {
             );
           })}
         </List>
+      </Section>
+
+      <Section
+        title={t("Reference", "Sanggunian")}
+        aside={
+          <button
+            type="button"
+            onClick={() => setEthiopic(!ethiopic)}
+            aria-expanded={ethiopic}
+            className="min-h-10 px-2 text-[0.95rem] font-semibold text-primary"
+          >
+            {ethiopic ? t("Hide", "Itago") : t("Show", "Ipakita")}
+          </button>
+        }
+      >
+        {ethiopic ? (
+          <List>
+            <Link to="/more/ethiopic" className="block">
+              <Row
+                icon={<BookOpen className="size-5" aria-hidden />}
+                title={ETHIOPIC_NAME}
+                detail={t(
+                  "The larger Bible of the Ethiopian Church, for study only. Extra-canonical books are marked.",
+                  "Ang mas malaking Bibliya ng Simbahan ng Etiopia, para sa pag-aaral lamang. May marka ang mga aklat na labas sa kanon.",
+                )}
+              />
+            </Link>
+          </List>
+        ) : (
+          <p className="text-[0.95rem] text-muted-foreground">
+            {t(
+              "The Ethiopian canon reference is hidden.",
+              "Nakatago ang sanggunian ng kanon ng Etiopia.",
+            )}
+          </p>
+        )}
       </Section>
 
       <Section title={t("Yours", "Iyo")}>

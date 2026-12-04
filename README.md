@@ -33,12 +33,13 @@ Android: `bun run android:sync`, then open `android/` in Android Studio.
 
 ## Data
 
-| Folder / file | Source |
-| --- | --- |
-| `public/bible/drc`, `public/bible/cpdv` | [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) (public domain texts), converted with `scripts/build-bible.mjs` |
-| `src/data/lectionary.json`, `src/data/general-calendar.json` | [jayarathina/Tamil-Catholic-Lectionary](https://github.com/jayarathina/Tamil-Catholic-Lectionary) (Unlicense): reading citations and calendar only, converted to English with `scripts/build-lectionary.py` |
-| `src/lib/calendar.ts` | Port of RomanCalendar 3.0 from the same project |
-| `src/data/verses.ts` | `scripts/build-verses.py`, text from the bundled Douay-Rheims |
+| Folder / file                                                | Source                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `public/bible/drc`, `public/bible/cpdv`                      | [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) (public domain texts), converted with `scripts/build-bible.mjs`                                                                                                                                                  |
+| `public/ethiopic` (reference only)                           | Brenton's Septuagint and KJV Apocrypha via [eBible.org](https://ebible.org), R. H. Charles's 1 Enoch and Jubilees via [scrollmapper/bible_databases_deuterocanonical](https://github.com/scrollmapper/bible_databases_deuterocanonical), all public domain; built by `scripts/ethiopic/build.py` |
+| `src/data/lectionary.json`, `src/data/general-calendar.json` | [jayarathina/Tamil-Catholic-Lectionary](https://github.com/jayarathina/Tamil-Catholic-Lectionary) (Unlicense): reading citations and calendar only, converted to English with `scripts/build-lectionary.py`                                                                                      |
+| `src/lib/calendar.ts`                                        | Port of RomanCalendar 3.0 from the same project                                                                                                                                                                                                                                                  |
+| `src/data/verses.ts`                                         | `scripts/build-verses.py`, text from the bundled Douay-Rheims                                                                                                                                                                                                                                    |
 
 | `public/search/` | Verse meaning vectors (`scripts/build-embeddings.ts`, all-MiniLM-L6-v2) and OpenBible.info cross-references (`scripts/build-related.py`, CC BY) |
 | `public/models/minilm/` | all-MiniLM-L6-v2 int8 ONNX (Apache-2.0), downloaded by `scripts/fetch-models.sh`, not kept in git |
