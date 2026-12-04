@@ -2,6 +2,8 @@
 
 A Catholic Bible and prayer app for Android that works fully offline.
 
+Download page: https://dridennsagundualtech-png.github.io/neziarei-sage-chart/ (source in `site/`, published by `.github/workflows/sinners-help-site.yml`; the Download button finds the newest `sinners-cure-build-N` release by itself).
+
 - **Today**: what today's Mass is about, its readings, the verse of the day with a way to live it, today's Rosary mysteries, and your plan of life.
 - **Mass**: every day's readings from the General Roman Calendar (Sundays, weekdays, feasts and saints), with the full text from the bundled Bible. Browse other days.
 - **Rosary**: bead by bead, with the mysteries of the day, a Scripture verse and fruit for each mystery, optional Litany and Prayer to Saint Michael, guided read-aloud.
