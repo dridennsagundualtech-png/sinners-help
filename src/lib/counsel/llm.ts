@@ -206,7 +206,7 @@ export async function checkModel(): Promise<void> {
 
 type Wllama = import("@wllama/wllama").Wllama;
 let engine: Promise<Wllama> | null = null;
-/** Tokens in the model's memory, so the next reflection reuses the rules and the example. */
+/** Tokens in the model's memory, so the next reflection reuses the rules. */
 let inMemory: number[] = [];
 
 async function loadEngine(): Promise<Wllama> {
@@ -244,6 +244,8 @@ export async function unloadModel() {
 export const REFLECTION_PASSAGES = 3;
 /** Most tokens the model may write to finish one sentence. */
 export const CLAUSE_TOKENS = 48;
+/** Longest verse text the model reads, in words (each word costs time on a phone). */
+export const VERSE_WORDS = 55;
 export const SAMPLING = { temp: 0.35, top_p: 0.9, top_k: 40, penalty_repeat: 1.15 };
 
 export const SYSTEM_PROMPT = [
@@ -269,42 +271,11 @@ export interface ChatTurn {
   content: string;
 }
 
-/** One worked example, so the small model sees what a good answer looks like. */
-const EXAMPLE = {
-  question: "I keep losing my temper with my family.",
-  passages: [
-    {
-      key: "EPH.4.26",
-      ref: "Ephesians 4:26",
-      text: "“Be angry, but do not be willing to sin.” Do not let the sun set over your anger.",
-    },
-    {
-      key: "JAS.1.19-20",
-      ref: "James 1:19-20",
-      text: "You know this, my most beloved brothers. So let every man be quick to listen, but slow to speak and slow to anger. For the anger of man does not accomplish the justice of God.",
-    },
-    {
-      key: "PRO.15.1",
-      ref: "Proverbs 15:1",
-      text: "A mild response shatters anger. But a harsh word stirs up fury.",
-    },
-  ],
-  practices: ["Examination of conscience", "Confession"],
-  // Written the way the app guides the model (see guidedReflection).
-  answer: [
-    "Ephesians 4:26 tells you that feeling angry is not itself a sin, but you must not let it lead you into sin or stay with you past sunset.",
-    "James 1:19-20 reminds you that you can listen first and speak slowly when anger rises, because anger does not bring about what God wants.",
-    "Proverbs 15:1 shows you that a mild answer calms a quarrel that a harsh word would feed.",
-    "Today, you can ask your family's forgiveness and bring your anger to Confession, where God meets you with patience.",
-    "\nVerses: Ephesians 4:26; James 1:19-20; Proverbs 15:1",
-  ].join(" "),
-};
-
 export function buildPrompt(
   question: string,
   passages: ContextPassage[],
   practices: string[],
-  maxWords = 55,
+  maxWords = VERSE_WORDS,
 ): string {
   const verses = passages.map((p) => {
     const words = p.text.split(/\s+/);
@@ -316,30 +287,25 @@ export function buildPrompt(
     "",
     "Bible verses:",
     ...verses,
-    ...(practices.length ? ["", `Practices the app can open: ${practices.join("; ")}.`] : []),
+    ...(practices.length ? ["", `Prayers that may help: ${practices.join("; ")}.`] : []),
     "",
-    "Speak to me as 'you', in 3 to 5 short sentences of your own words: what do these verses say to my situation? End with a line that starts with 'Verses:' and lists the references you used.",
+    "Tell me in simple words what each verse means for my situation.",
   ].join("\n");
 }
 
-/** The conversation the model reads: the rules, one worked example, then this question. */
+/**
+ * The conversation the model reads: the rules, then this question with its verses. (A worked
+ * example was tried: the model copied its ideas into unrelated answers, and it made the prompt
+ * twice as long to read on a phone.)
+ */
 export function reflectionChat(
   question: string,
   passages: ContextPassage[],
   practices: string[],
-  { maxWords = 55, example = true }: { maxWords?: number; example?: boolean } = {},
+  maxWords = VERSE_WORDS,
 ): ChatTurn[] {
   return [
     { role: "system", content: SYSTEM_PROMPT },
-    ...(example
-      ? ([
-          {
-            role: "user",
-            content: buildPrompt(EXAMPLE.question, EXAMPLE.passages, EXAMPLE.practices),
-          },
-          { role: "assistant", content: EXAMPLE.answer },
-        ] as const)
-      : []),
     { role: "user", content: buildPrompt(question, passages, practices, maxWords) },
   ];
 }
@@ -424,6 +390,13 @@ function copiedShare(w: string[], grams: Set<string>): number {
   return hit.filter(Boolean).length / w.length;
 }
 
+/**
+ * Sentences the app never shows: ones about the app or the model's instructions (a small model
+ * sometimes repeats them), and ones saying something is not a sin, which it cannot judge.
+ */
+const OFF_LIMITS =
+  /\bspeak to me\b|\bas 'you'|\b(?:the|this) app\b|sinner'?s cure|\bmy situation\b|\bsimple words\b|\bprayers that may help\b|\b(?:is|are|was|were)(?:\s+not|n't)\s+(?:itself\s+|always\s+|really\s+|a\s+)*sin(?:ful|s)?\b|\bnot a sin\b|\bno sin\b/i;
+
 export interface CheckedReflection {
   text: string;
   /** Keys of the given passages the reflection referred to. */
@@ -432,6 +405,8 @@ export interface CheckedReflection {
   removed: number;
   /** Sentences removed because they only copied a verse out. */
   copied: number;
+  /** Sentences removed because they were about the app or its instructions, or excused a sin. */
+  offLimits: number;
 }
 
 /**
@@ -465,11 +440,16 @@ export function checkReflection(
   const used = new Set<string>();
   let removed = 0;
   let copied = 0;
+  let offLimits = 0;
   const sentences = body.match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g) ?? [];
   const kept = sentences.filter((s) => {
     const refs = referencesIn(s);
     if (refs.some((r) => !inside(r))) {
       removed++;
+      return false;
+    }
+    if (OFF_LIMITS.test(s)) {
+      offLimits++;
       return false;
     }
     const w = words(s);
@@ -486,7 +466,7 @@ export function checkReflection(
   }
   const text = kept.join("").replace(/\s+/g, " ").trim();
   const mostlyCopied = copiedShare(words(text), grams) > 0.5;
-  return { text: mostlyCopied ? "" : text, used: [...used], removed, copied };
+  return { text: mostlyCopied ? "" : text, used: [...used], removed, copied, offLimits };
 }
 
 /**
@@ -517,7 +497,11 @@ export const endsSentence = (text: string) =>
 export function finishClause(raw: string): string {
   let s = (raw.split(/\n|<\|/)[0] ?? "").trim();
   const end = /[.!?]["”’)]*(?=\s|$)/.exec(s);
-  if (end) s = s.slice(0, end.index + end[0].length);
+  const ref = new RegExp(REF.source, "i").exec(s);
+  if (ref && (!end || ref.index < end.index))
+    // The model started on another verse itself; the app writes the next one.
+    s = `${s.slice(0, ref.index).replace(/(?:[\s,;:–—-]|\b(?:and|but|while|as|in|also|so|then)\b)+$/i, "")}.`;
+  else if (end) s = s.slice(0, end.index + end[0].length);
   else s = `${s.replace(/\s+\S*$/, "").replace(/[\s,;:–—-]+$/, "")}.`;
   return s.split(/\s+/).length >= 3 ? s : "";
 }
@@ -628,20 +612,16 @@ export async function writeReflection(
   }
   const state = readLocal<AiState | null>(STATE_KEY, null);
   set({ kind: "ready", bytes: state?.bytes ?? 0 });
-  // Fit the prompt and the answer in the context window: shorten the verses, use fewer passages,
-  // and only as a last resort leave out the worked example.
+  // Fit the prompt and the answer in the context window: shorten the verses, then use fewer.
   const room =
     w.getLoadedContextInfo().n_ctx - (REFLECTION_PASSAGES + 1) * (CLAUSE_TOKENS + 12) - 16;
   let use = passages.slice(0, REFLECTION_PASSAGES);
-  let maxWords = 55;
-  let example = true;
-  const format = () =>
-    w.formatChat(reflectionChat(question, use, practices, { maxWords, example }), true);
+  let maxWords = VERSE_WORDS;
+  const format = () => w.formatChat(reflectionChat(question, use, practices, maxWords), true);
   let prompt = await format();
   while ((await w.tokenize(prompt, true)).length > room) {
     if (maxWords > 25) maxWords = Math.floor(maxWords * 0.7);
     else if (use.length > 1) use = use.slice(0, -1);
-    else if (example) example = false;
     else break;
     prompt = await format();
   }

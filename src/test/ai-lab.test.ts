@@ -17,6 +17,7 @@ import {
   reflectionChat,
   reflectionContext,
   SAMPLING,
+  VERSE_WORDS,
   type ChatTurn,
   type ModelWriter,
 } from "@/lib/counsel/llm";
@@ -33,9 +34,9 @@ const QUESTIONS = [
   "I feel like God could never forgive what I did",
 ];
 const VARIANTS = [
-  { name: "app", example: true, temp: SAMPLING.temp },
-  { name: "app without the example", example: false, temp: SAMPLING.temp },
-  { name: "app, temp 0.6", example: true, temp: 0.6 },
+  { name: "app", words: VERSE_WORDS, temp: SAMPLING.temp },
+  { name: "verses cut at 35 words", words: 35, temp: SAMPLING.temp },
+  { name: "temp 0.2", words: VERSE_WORDS, temp: 0.2 },
 ];
 
 /** SmolLM2's chat template (ChatML), as llama.cpp applies it in the app. */
@@ -58,15 +59,15 @@ describe.skipIf(!MODEL)("AI prompt lab", () => {
       report.push(s);
       console.log(s);
     };
-    const prefix = model.tokenize(chatml(reflectionChat("", [], []).slice(0, 3)), true).length;
-    log(`Rules and example: ${prefix} tokens (reused after the first reflection).`);
+    const prefix = model.tokenize(chatml(reflectionChat("", [], []).slice(0, 1)), true).length;
+    log(`Rules: ${prefix} tokens (reused after the first reflection).`);
     for (const q of QUESTIONS) {
       const found = await retrieve(q, { mode: "counsel" });
       const passages = await reflectionContext(found.passages.map((p) => p.key));
       const practices = counselActions(found.topics.map((x) => x.topic)).map((a) => a.label);
       log(`\n## ${q}\nVerses: ${passages.map((p) => p.ref).join("; ")}`);
       for (const v of VARIANTS) {
-        const prompt = chatml(reflectionChat(q, passages, practices, { example: v.example }));
+        const prompt = chatml(reflectionChat(q, passages, practices, v.words));
         await seq.clearHistory();
         let text = "";
         const writer: ModelWriter = {
@@ -101,7 +102,7 @@ describe.skipIf(!MODEL)("AI prompt lab", () => {
           [
             `\n### ${v.name}: prompt ${model.tokenize(prompt, true).length} tokens, ` +
               `wrote ${model.tokenize(raw).length} tokens in ${Date.now() - t0} ms; ` +
-              `dropped ${out.removed} invented, ${out.copied} copied`,
+              `dropped ${out.removed} invented, ${out.copied} copied, ${out.offLimits} off limits`,
             `RAW: ${raw}`,
             `SHOWN: ${out.text || "(nothing: the app shows its note instead)"}`,
           ].join("\n"),

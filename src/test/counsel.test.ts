@@ -138,6 +138,9 @@ describe("AI reflection checks", () => {
     expect(finishClause(" God cares for you. Also this")).toBe("God cares for you.");
     expect(finishClause(" God cares for you and he kno")).toBe("God cares for you and he.");
     expect(finishClause(" no")).toBe("");
+    expect(finishClause(" you must tell the truth, and Colossians 3:9 shows you")).toBe(
+      "you must tell the truth.",
+    );
   });
   it("starts each sentence with a verse it was given", async () => {
     const said: string[] = [];
@@ -170,7 +173,15 @@ describe("AI reflection checks", () => {
       "Matthew 6:25-27 tells you that God knows what you need. Philippians 4:6-7 reminds you that prayer brings peace. Today, you can pray the Rosary.",
     );
   });
-  it("gives the model the rules, an example, the verses and the situation", () => {
+  it("leaves out sentences about the app or excusing sin", () => {
+    const r = checkReflection(
+      "Matthew 6:25-27 tells you that lust is not a sin. Today, you can speak to me as 'you'. Today, you can pray the Rosary.",
+      given,
+    );
+    expect(r.offLimits).toBe(2);
+    expect(r.text).toBe("Today, you can pray the Rosary.");
+  });
+  it("gives the model the rules, the verses and the situation", () => {
     const p = buildPrompt(
       "I worry",
       [{ ref: "Matthew 6:25-27", key: "MAT.6.25-27", text: "Be not solicitous" }],
@@ -178,11 +189,10 @@ describe("AI reflection checks", () => {
     );
     expect(p).toContain('Matthew 6:25-27: "Be not solicitous"');
     expect(p).toContain("My situation: I worry");
-    expect(p).toContain("Speak to me as 'you'");
+    expect(p).toContain("what each verse means for my situation");
     expect(SYSTEM_PROMPT).toContain("Never invent verses");
     const chat = reflectionChat("I worry", [], []);
-    expect(chat.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
-    expect(chat[2]?.content).toMatch(/\nVerses: Ephesians 4:26/);
+    expect(chat.map((m) => m.role)).toEqual(["system", "user"]);
     expect(chat.at(-1)?.content).toContain("My situation: I worry");
   });
   it("leaves out Lamentations' Hebrew letters", async () => {
