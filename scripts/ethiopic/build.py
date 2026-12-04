@@ -26,16 +26,15 @@ OUT.mkdir(parents=True, exist_ok=True)
 report: list[str] = []
 
 BRENTON = "https://ebible.org/Scriptures/eng-Brenton_usfm.zip"
-KJVA = "https://ebible.org/Scriptures/eng-kjv2006_usfm.zip"
+KJVA = ["https://ebible.org/Scriptures/eng-kjv_usfm.zip", "https://ebible.org/Scriptures/eng-web_usfm.zip"]
 ENOCH = "https://raw.githubusercontent.com/open-canon/1-enoch-osis/main/"
-JUBILEES = "https://sacred-texts.com/bib/jub/"
 WIKISOURCE = "https://en.wikisource.org/w/api.php"
 
 SOURCES = {
     "brenton": "Sir Lancelot C. L. Brenton, The Septuagint Version of the Old Testament (1844), public domain, via eBible.org",
     "kjva": "King James Version Apocrypha (1611), public domain, via eBible.org",
+    "web": "World English Bible, public domain, via eBible.org",
     "charles-enoch": "R. H. Charles, The Book of Enoch (1917), public domain, via open-canon/1-enoch-osis",
-    "charles-jubilees": "R. H. Charles, The Book of Jubilees (1917), public domain, via sacred-texts.com",
 }
 
 
@@ -156,10 +155,18 @@ except Exception as e:  # noqa: BLE001
 
 for bid, name in SHARED_OT:
     src = next((brenton[x] for x in BRENTON_ALT.get(bid, [bid]) if x in brenton), None)
+    if bid == "NEH" and src is None and "EZR" in brenton:
+        src = brenton["EZR"]
     if src is None:
         missing(name, "shared", "not in Brenton")
         continue
     chapters = src
+    if bid in ("EZR", "NEH") and "NEH" not in brenton and len(brenton.get("EZR", [])) == 23:
+        # Brenton's "2 Esdras" is Ezra (1-10) and Nehemiah (11-23) in one book.
+        chapters = brenton["EZR"][:10] if bid == "EZR" else brenton["EZR"][10:]
+    if bid == "DAN" and "SUS" in brenton and "BEL" in brenton and len(src) == 12:
+        # Susanna and Bel and the Dragon are Daniel 13 and 14 in Catholic Bibles.
+        chapters = src + [brenton["SUS"][0], brenton["BEL"][0]]
     if bid == "PSA":
         chapters = src[:150]
     if bid == "BAR" and "LJE" in brenton:
@@ -179,24 +186,29 @@ if "1ES" in brenton:
 else:
     missing("1 Esdras", "extra", "not in Brenton")
 
-# KJV Apocrypha: 2 Esdras (the Ethiopian Ezra Sutuel is chapters 3-14, the Apocalypse of Ezra)
-# and the Prayer of Manasseh.
-try:
-    kjva = usfm_books(get(KJVA))
-    report.append(f"KJV books found: {' '.join(sorted(kjva))}")
-    if "2ES" in kjva:
-        add("2ES", "2 Esdras (Ezra Sutuel)", "extra", "kjva", kjva["2ES"],
-            "The Ethiopian Ezra Sutuel corresponds to chapters 3 to 14.")
-    else:
-        missing("2 Esdras (Ezra Sutuel)", "extra", "not in the KJV download")
-    if "MAN" in kjva:
-        add("MAN", "Prayer of Manasseh", "extra", "kjva", kjva["MAN"])
-    else:
-        missing("Prayer of Manasseh", "extra", "not in the KJV download")
-except Exception as e:  # noqa: BLE001
-    report.append(f"KJV failed: {e}")
-    missing("2 Esdras (Ezra Sutuel)", "extra", f"download failed: {e}")
-    missing("Prayer of Manasseh", "extra", f"download failed: {e}")
+# 2 Esdras (the Ethiopian Ezra Sutuel is chapters 3-14, the Apocalypse of Ezra) and, if Brenton
+# lacks it, the Prayer of Manasseh: from the King James Apocrypha, else the World English Bible.
+apoc: dict = {}
+for url, key in zip(KJVA, ["kjva", "web"]):
+    try:
+        books = usfm_books(get(url))
+        report.append(f"{key} books found: {' '.join(sorted(books))}")
+        for bid in ("2ES", "MAN"):
+            if bid in books and bid not in apoc:
+                apoc[bid] = (key, books[bid])
+    except Exception as e:  # noqa: BLE001
+        report.append(f"{key} failed: {e}")
+if "2ES" in apoc:
+    add("2ES", "2 Esdras (Ezra Sutuel)", "extra", apoc["2ES"][0], apoc["2ES"][1],
+        "The Ethiopian Ezra Sutuel corresponds to chapters 3 to 14.")
+else:
+    missing("2 Esdras (Ezra Sutuel)", "extra", "not found in the King James or World English downloads")
+if "MAN" in brenton:
+    add("MAN", "Prayer of Manasseh", "extra", "brenton", brenton["MAN"])
+elif "MAN" in apoc:
+    add("MAN", "Prayer of Manasseh", "extra", apoc["MAN"][0], apoc["MAN"][1])
+else:
+    missing("Prayer of Manasseh", "extra", "not found")
 
 
 # 1 Enoch (OSIS)
@@ -219,57 +231,20 @@ def osis_chapters(xml: str) -> list[list[str]]:
 
 
 try:
-    found = None
-    for path in ["1-enoch.osis.xml", "1enoch.xml", "1-enoch.xml", "enoch.xml", "1En.xml"]:
-        try:
-            found = get(ENOCH + path).decode("utf-8")
-            report.append(f"Enoch file: {path}")
-            break
-        except Exception:  # noqa: BLE001
-            continue
-    if found is None:
-        raise RuntimeError("no Enoch file at the expected paths")
-    add("ENO", "1 Enoch", "extra", "charles-enoch", osis_chapters(found))
+    import subprocess
+    repo = WORK / "enoch"
+    subprocess.run(["git", "clone", "-q", "--depth", "1", "https://github.com/open-canon/1-enoch-osis", str(repo)], check=True)
+    files = sorted(p for p in repo.rglob("*") if p.suffix.lower() in (".xml", ".osis"))
+    report.append(f"Enoch repo files: {[str(p.relative_to(repo)) for p in files][:20]}")
+    best = max(files, key=lambda p: p.stat().st_size)
+    add("ENO", "1 Enoch", "extra", "charles-enoch", osis_chapters(best.read_text("utf-8")))
 except Exception as e:  # noqa: BLE001
     missing("1 Enoch", "extra", f"source failed: {e}")
 
 
-# Jubilees (sacred-texts HTML, one page per chapter: jub00.htm is the contents)
-def jubilees() -> list[list[str]]:
-    toc = get(JUBILEES + "index.htm").decode("latin-1")
-    pages = sorted(set(re.findall(r'href="(jub\d+\.htm)"', toc)))
-    report.append(f"Jubilees pages: {len(pages)}")
-    chapters: dict[int, list[str]] = {}
-    for p in pages:
-        page = get(JUBILEES + p).decode("latin-1")
-        page = re.sub(r"(?is)<(script|style).*?</\1>", "", page)
-        text = html.unescape(re.sub(r"<[^>]+>", " ", page))
-        for mc in re.finditer(r"CHAPTER\s+([IVXLC]+)\.?(.*?)(?=CHAPTER\s+[IVXLC]+\.?|$)", text, re.S):
-            n = roman(mc.group(1))
-            body = re.sub(r"\[p\.\s*\d+\]|Next:.*|Previous.*|Index.*", " ", mc.group(2))
-            # Verses are numbered "1. In the first year ..."
-            vs = re.split(r"(?:(?<=\s)|^)(\d{1,3})\.\s", body)
-            verses: dict[int, str] = {}
-            for i in range(1, len(vs) - 1, 2):
-                verses[int(vs[i])] = clean(vs[i + 1])
-            if verses:
-                chapters[n] = [verses.get(v, "") for v in range(1, max(verses) + 1)]
-    return [chapters.get(c, []) for c in range(1, max(chapters) + 1)] if chapters else []
-
-
-def roman(s: str) -> int:
-    vals = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
-    total = 0
-    for i, ch in enumerate(s):
-        v = vals[ch]
-        total += -v if i + 1 < len(s) and vals[s[i + 1]] > v else v
-    return total
-
-
-try:
-    add("JUB", "Jubilees", "extra", "charles-jubilees", jubilees())
-except Exception as e:  # noqa: BLE001
-    missing("Jubilees", "extra", f"source failed: {e}")
+# sacred-texts.com refuses automated downloads, so Jubilees comes from Wikisource if it has
+# Charles's translation (see the search results in the report), else it is listed as missing.
+missing("Jubilees", "extra", "Charles's public-domain translation is not available from a source that allows automated download")
 
 
 # Wikisource community translations (CC BY-SA), only if the page says so.
@@ -288,6 +263,14 @@ def wikisource(title: str) -> tuple[str, str] | None:
 
 import urllib.parse  # noqa: E402
 
+for term in ["Book of Jubilees", "Jubilees Charles", "Meqabyan", "Paralipomena of Jeremiah", "Rest of the Words of Baruch"]:
+    q = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": term, "srnamespace": "0|114", "srlimit": 8, "format": "json"})
+    try:
+        hits = json.loads(get(f"{WIKISOURCE}?{q}"))["query"]["search"]
+        report.append(f"Wikisource search {term!r}: {[h['title'] for h in hits]}")
+    except Exception as e:  # noqa: BLE001
+        report.append(f"Wikisource search {term!r}: {e}")
+
 for title in ["Translation:1 Meqabyan", "Translation:2 Meqabyan", "Translation:3 Meqabyan",
               "Translation:4 Baruch", "Translation:Paralipomena of Jeremiah"]:
     got = wikisource(title)
@@ -295,7 +278,9 @@ for title in ["Translation:1 Meqabyan", "Translation:2 Meqabyan", "Translation:3
         real, text = got
         (WORK / (real.replace(":", "_").replace(" ", "_") + ".wiki")).write_text(text)
         lic = re.findall(r"\{\{\s*(?:Translation license|license|PD-[^|}]*|CC-[^|}]*)[^}]*\}\}", text, re.I)
-        report.append(f"Wikisource {real}: {len(text)} chars; license tags: {lic[:4]}")
+        templates = sorted(set(re.findall(r"\{\{\s*([^|}\n]+)", text)))
+        report.append(f"Wikisource {real}: {len(text)} chars; license tags: {lic[:4]}; templates: {templates[:25]}")
+        report.append("    start: " + text[:700].replace("\n", " | "))
 
 for name, why in [
     ("1 Meqabyan", "no public-domain English translation found (checked Wikisource; see report)"),
