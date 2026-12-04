@@ -35,6 +35,7 @@ SOURCES = {
     "kjva": "King James Version Apocrypha (1611), public domain, via eBible.org",
     "web": "World English Bible, public domain, via eBible.org",
     "charles-enoch": "R. H. Charles, The Book of Enoch (1917), public domain, via open-canon/1-enoch-osis",
+    "charles-jubilees": "R. H. Charles, The Book of Jubilees (1917), public domain, via open-canon/1-enoch-osis",
 }
 
 
@@ -236,15 +237,28 @@ try:
     subprocess.run(["git", "clone", "-q", "--depth", "1", "https://github.com/open-canon/1-enoch-osis", str(repo)], check=True)
     files = sorted(p for p in repo.rglob("*") if p.suffix.lower() in (".xml", ".osis"))
     report.append(f"Enoch repo files: {[str(p.relative_to(repo)) for p in files][:20]}")
-    best = max(files, key=lambda p: p.stat().st_size)
-    add("ENO", "1 Enoch", "extra", "charles-enoch", osis_chapters(best.read_text("utf-8")))
+    for fname, bid, name, src in [("1-enoch.xml", "ENO", "1 Enoch", "charles-enoch"),
+                                  ("jubilees.xml", "JUB", "Jubilees", "charles-jubilees")]:
+        f = next((p for p in files if p.name == fname), None)
+        if f is None:
+            missing(name, "extra", f"{fname} not in open-canon/1-enoch-osis")
+            continue
+        xml = f.read_text("utf-8")
+        head = re.sub(r"\s+", " ", xml[:3000])
+        report.append(f"{fname} header: {head[:1200]}")
+        chs = osis_chapters(xml)
+        empty = [i + 1 for i, ch in enumerate(chs) if not any(ch)]
+        ids = sorted(set(int(m) for m in re.findall(r'osisID="[^".]*\.(\d+)"', xml)))
+        report.append(f"{fname}: {len(chs)} chapters, empty {empty[:30]}; chapter ids {ids[:3]}..{ids[-3:] if ids else []} ({len(ids)})")
+        report.append(f"{fname} sample verse ids: {re.findall(r'<verse[^>]*>', xml)[:3]} ... {re.findall(r'<verse[^>]*>', xml)[-2:]}")
+        add(bid, name, "extra", src, chs)
 except Exception as e:  # noqa: BLE001
     missing("1 Enoch", "extra", f"source failed: {e}")
 
 
 # sacred-texts.com refuses automated downloads, so Jubilees comes from Wikisource if it has
 # Charles's translation (see the search results in the report), else it is listed as missing.
-missing("Jubilees", "extra", "Charles's public-domain translation is not available from a source that allows automated download")
+pass
 
 
 # Wikisource community translations (CC BY-SA), only if the page says so.
@@ -282,10 +296,11 @@ for title in ["Translation:1 Meqabyan", "Translation:2 Meqabyan", "Translation:3
         report.append(f"Wikisource {real}: {len(text)} chars; license tags: {lic[:4]}; templates: {templates[:25]}")
         report.append("    start: " + text[:700].replace("\n", " | "))
 
+MEQ = "no English translation with a clear free licence: the only one online (Wikisource) is marked for deletion"
 for name, why in [
-    ("1 Meqabyan", "no public-domain English translation found (checked Wikisource; see report)"),
-    ("2 Meqabyan", "no public-domain English translation found"),
-    ("3 Meqabyan", "no public-domain English translation found"),
+    ("1 Meqabyan", MEQ),
+    ("2 Meqabyan", MEQ),
+    ("3 Meqabyan", MEQ),
     ("4 Baruch (Paralipomena of Jeremiah)", "no public-domain English text found in a usable form"),
 ]:
     if not any(b["name"].startswith(name.split(" (")[0]) for b in index["books"]):
