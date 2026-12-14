@@ -16,9 +16,9 @@
     <meta property="og:image" content="icon.png" />
     <link rel="icon" href="favicon.ico" />
     <link rel="apple-touch-icon" href="icon.png" />
-    <!-- The download page of the Sinner's Help Android app (sinners-cure/), published to GitHub
+    <!-- The download page of the Sinner's Help Android app, published to GitHub
          Pages by .github/workflows/sinners-help-site.yml. The Download button points at the newest
-         sinners-cure-build-N release, looked up on GitHub when the page opens. -->
+         sinners-help-build-N release, looked up on GitHub when the page opens. -->
     <style>
       @font-face {
         font-family: "EB Garamond";
@@ -385,7 +385,7 @@
             <a
               class="download"
               id="download"
-              href="https://github.com/dridennsagundualtech-png/neziarei-sage-chart/releases"
+              href="https://github.com/dridennsagundualtech-png/sinners-help/releases"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -583,7 +583,7 @@
       <footer>
         <p>Scripture: Douay-Rheims and Catholic Public Domain Version, both public domain.</p>
         <p>
-          <a href="https://github.com/dridennsagundualtech-png/neziarei-sage-chart/releases"
+          <a href="https://github.com/dridennsagundualtech-png/sinners-help/releases"
             >All versions on GitHub</a
           >
         </p>
@@ -594,8 +594,8 @@
       // Points the button at the newest Sinner's Help release. If GitHub can't be reached, the
       // button keeps its link to the list of releases.
       (function () {
-        var REPO = "dridennsagundualtech-png/neziarei-sage-chart";
-        var PREFIX = "sinners-cure-build-";
+        var REPO = "dridennsagundualtech-png/sinners-help";
+        var PREFIX = "sinners-help-build-";
         var button = document.getElementById("download");
         var meta = document.getElementById("meta");
         if (location.protocol.indexOf("http") === 0) document.getElementById("qr").hidden = false;

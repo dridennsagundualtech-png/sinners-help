@@ -1,0 +1,68 @@
+name: Sinner's Help native AI
+
+# Checks the optional larger AI from Settings (Qwen2.5 1.5B, run by llama.cpp natively on the
+# phone) without a phone: builds the app's own engine (android/app/src/main/cpp/llm_engine.cpp)
+# for Linux and runs it on the real model file, checks each download link's size and SHA-256
+# against src/lib/counsel/native-ai.ts, and writes the AI lab's sample reflections with it.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/app/src/main/cpp/**"
+      - "scripts/native-ai/**"
+      - "scripts/fetch-llama.sh"
+      - "src/lib/counsel/native-ai.ts"
+      - "src/lib/counsel/llm.ts"
+      - ".github/workflows/sinners-cure-native-ai.yml"
+  workflow_dispatch:
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build the engine
+        run: |
+          sudo apt-get install -y ninja-build >/dev/null
+          echo "ENGINE=$(bash scripts/native-ai/build-host.sh)" >> "$GITHUB_ENV"
+      - name: Check the text rules
+        run: $ENGINE
+      - name: Download the model and check the links
+        run: |
+          first=""
+          for url in $(grep -o 'https://huggingface.co/[^"]*\.gguf' src/lib/counsel/native-ai.ts); do
+            f=/tmp/$(echo "$url" | md5sum | cut -c1-8).gguf
+            if ! curl -fsSL --retry 4 --retry-delay 5 -o "$f" "$url"; then
+              echo "::warning title=Model link::$url failed"; continue
+            fi
+            size=$(stat -c %s "$f"); sha=$(sha256sum "$f" | cut -d' ' -f1)
+            if grep -q "$sha" src/lib/counsel/native-ai.ts; then ok=matches; else ok=NOT-IN-native-ai.ts; fi
+            echo "::notice title=Model link::$url size=$size sha256=$sha ($ok)"
+            [ -z "$first" ] && first=$f
+          done
+          [ -n "$first" ] || exit 1
+          echo "MODEL=$first" >> "$GITHUB_ENV"
+      - name: Run the engine on the model
+        run: |
+          $ENGINE "$MODEL" 2>/tmp/engine.err | tee /tmp/engine.out
+          { echo '### Engine'; echo '```'; cat /tmp/engine.out; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Install the lab
+        run: |
+          (bun install --frozen-lockfile || bun install)
+          bash scripts/fetch-models.sh
+          mkdir -p /tmp/llama
+          cd /tmp/llama && npm init -y >/dev/null && npm i --no-audit --no-fund node-llama-cpp@3.22.3
+      - name: Write reflections with the model
+        env:
+          AI_LAB_LLAMA: /tmp/llama/node_modules/node-llama-cpp/dist/index.js
+          AI_LAB_REPORT: /tmp/ai-lab.md
+        run: |
+          AI_LAB_MODEL="$MODEL" bunx vitest run src/test/ai-lab.test.ts
+          echo "===== REPORT"
+          cat /tmp/ai-lab.md
+          cat /tmp/ai-lab.md >> "$GITHUB_STEP_SUMMARY"

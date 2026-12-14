@@ -1,0 +1,37 @@
+name: Sinner's Help AI check
+
+# Downloads the optional AI model from Hugging Face and runs it on a few questions in a headless
+# browser, to see how it writes from the verses. It does not build or publish an APK.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/lib/counsel/llm.ts"
+      - "scripts/ai-check.mjs"
+      - ".github/workflows/sinners-cure-ai-check.yml"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          (bun install --frozen-lockfile || bun install)
+          bash scripts/fetch-models.sh
+          # The runner has Google Chrome; installing Playwright's Chromium with its packages is slow.
+          if command -v google-chrome >/dev/null; then echo "AI_CHECK_CHANNEL=chrome" >> "$GITHUB_ENV"
+          else npx playwright install --with-deps chromium; fi
+      - name: Build
+        run: bun run build
+      - name: Run the AI on sample questions
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort &
+          sleep 3
+          node scripts/ai-check.mjs http://127.0.0.1:4173

@@ -1,0 +1,46 @@
+name: Sinner's Help AI lab
+
+# Runs the optional AI model natively (llama.cpp through node-llama-cpp) on sample questions, with
+# the app's own search, prompt and checks, and compares a few prompt settings. Much quicker than the
+# browser check, for tuning how the AI writes. It does not build or publish an APK.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/lib/counsel/llm.ts"
+      - "src/test/ai-lab.test.ts"
+      - ".github/workflows/sinners-cure-ai-lab.yml"
+  workflow_dispatch:
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          (bun install --frozen-lockfile || bun install)
+          bash scripts/fetch-models.sh
+          mkdir -p /tmp/llama
+          cd /tmp/llama && npm init -y >/dev/null && npm i --no-audit --no-fund node-llama-cpp@3.22.3
+      - name: Download the AI model
+        # The app's first download link (AI_MODEL in src/lib/counsel/llm.ts).
+        run: |
+          url=$(grep -o 'https://huggingface.co/[^"]*\.gguf' src/lib/counsel/llm.ts | head -1)
+          echo "$url"
+          curl -fL --retry 4 --retry-delay 5 -o /tmp/model.gguf "$url"
+      - name: Write reflections
+        env:
+          AI_LAB_MODEL: /tmp/model.gguf
+          AI_LAB_LLAMA: /tmp/llama/node_modules/node-llama-cpp/dist/index.js
+          AI_LAB_REPORT: /tmp/ai-lab.md
+        run: |
+          bunx vitest run src/test/ai-lab.test.ts
+          echo "===== REPORT"
+          cat /tmp/ai-lab.md
+          cat /tmp/ai-lab.md >> "$GITHUB_STEP_SUMMARY"

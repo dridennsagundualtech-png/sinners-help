@@ -1,0 +1,32 @@
+name: Sinner's Help AI speed
+
+# Times the optional AI model in a browser (wllama), comparing model files on one thread and with
+# several threads, to choose the fastest file for phones. It does not build or publish an APK.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/ai-bench/**"
+      - ".github/workflows/sinners-cure-ai-bench.yml"
+  workflow_dispatch:
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          (bun install --frozen-lockfile || bun install)
+          if command -v google-chrome >/dev/null; then echo "AI_CHECK_CHANNEL=chrome" >> "$GITHUB_ENV"
+          else npx playwright install --with-deps chromium; fi
+      - name: Time the model files
+        run: |
+          npx vite --host 127.0.0.1 --port 5174 --strictPort &
+          sleep 5
+          node scripts/ai-bench/run.mjs http://127.0.0.1:5174

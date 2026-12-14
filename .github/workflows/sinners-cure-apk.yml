@@ -1,0 +1,130 @@
+name: Sinner's Help APK
+
+# Builds the offline Sinner's Help Android app from this repository.
+# Every push that changes the app builds the APK and keeps it on the run page.
+# A commit message containing [release] also publishes it on a GitHub Release page.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "site/**"
+      - ".github/workflows/sinners-help-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: |
+          set -o pipefail
+          (bun install --frozen-lockfile || bun install) 2>&1 | tee -a build.log
+
+      - name: Download the search model
+        run: |
+          set -o pipefail
+          bash scripts/fetch-models.sh 2>&1 | tee -a build.log
+
+      # The phone downloads the optional AI model from these links; note which ones answer.
+      - name: Check the AI model links
+        continue-on-error: true
+        run: |
+          for url in $(grep -o 'https://huggingface.co/[^"]*\.gguf' src/lib/counsel/llm.ts); do
+            info=$(curl -sIL --max-time 30 -o /dev/null -w '%{http_code} %{size_download} %{url_effective}' "$url" || echo "failed")
+            len=$(curl -sIL --max-time 30 "$url" | grep -i '^content-length' | tail -1 | tr -d '\r' || true)
+            echo "::notice title=AI model link::$url -> $info $len"
+          done
+
+      - name: Check the app
+        run: |
+          set -o pipefail
+          bun run test 2>&1 | tee -a build.log
+
+      - name: Build the app
+        run: |
+          set -o pipefail
+          bun run build 2>&1 | tee -a build.log
+          npx cap sync android 2>&1 | tee -a build.log
+
+      - name: Download the offline voices
+        run: |
+          set -o pipefail
+          bash scripts/fetch-voices.sh 2>&1 | tee -a build.log
+
+      - name: Download llama.cpp for the larger AI
+        run: |
+          set -o pipefail
+          bash scripts/fetch-llama.sh 2>&1 | tee -a build.log
+
+      # Builds are numbered from 100 on, above the builds made in the old repository
+      # (neziarei-sage-chart, up to build 38), so Android installs them as updates.
+      - name: Number the build
+        id: build
+        run: echo "n=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_OUTPUT"
+
+      - name: Build the APK
+        working-directory: android
+        env:
+          ANDROID_VERSION_CODE: ${{ steps.build.outputs.n }}
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee -a ../build.log
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk SinnersHelp.apk
+
+      # The larger AI needs libsinnerscure_llm, libllama, libggml* and the libggml-cpu-* variants.
+      - name: List the AI libraries
+        run: |
+          libs=$(unzip -l SinnersHelp.apk | grep -o 'lib/arm64-v8a/lib\(sinnerscure_llm\|llama\|ggml\)[^ ]*' | sort | tr '\n' ' ')
+          echo "::notice title=AI libraries::$libs"
+          echo "$libs" | grep -q libggml-cpu || echo "::warning title=AI libraries::no libggml-cpu variants in the APK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SinnersHelp-apk
+          path: SinnersHelp.apk
+
+      - name: Publish the release
+        if: contains(github.event.head_commit.message, '[release]')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sinners-help-build-${{ steps.build.outputs.n }}
+          target_commitish: ${{ github.sha }}
+          name: Sinner's Help build ${{ steps.build.outputs.n }}
+          make_latest: true
+          files: SinnersHelp.apk
+          body: |
+            Sinner's Help Android app, build ${{ steps.build.outputs.n }}. Works fully offline.
+            Download SinnersHelp.apk on your phone and open it to install.
+            If Android asks, allow installing apps from this source.
+            To add the widget: long-press your home screen, tap Widgets, then find Sinner's Help.
+
+      # Logs are not always readable from outside; put the end of the log in an annotation.
+      - name: Report the failure
+        if: failure()
+        run: |
+          if [ -f build.log ]; then
+            msg=$(grep -v "^\s*$" build.log | tail -n 40 | cut -c1-220 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+            echo "::error title=Build failed::${msg}"
+          else
+            echo "::error title=Build failed::No build.log (failed before install)"
+          fi

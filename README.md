@@ -2,7 +2,7 @@
 
 A Catholic Bible and prayer app for Android that works fully offline.
 
-Download page: https://dridennsagundualtech-png.github.io/neziarei-sage-chart/ (source in `site/`, published by `.github/workflows/sinners-help-site.yml`; the Download button finds the newest `sinners-cure-build-N` release by itself).
+Download page: https://dridennsagundualtech-png.github.io/sinners-help/ (source in `site/`, published by `.github/workflows/sinners-help-site.yml`; the Download button finds the newest `sinners-help-build-N` release by itself).
 
 - **Today**: what today's Mass is about, its readings, the verse of the day with a way to live it, today's Rosary mysteries, and your plan of life.
 - **Mass**: every day's readings from the General Roman Calendar (Sundays, weekdays, feasts and saints), with the full text from the bundled Bible. Browse other days.
@@ -15,7 +15,7 @@ Download page: https://dridennsagundualtech-png.github.io/neziarei-sage-chart/ (
 
 ## Get the APK
 
-GitHub Actions builds it from this folder (`.github/workflows/sinners-cure-apk.yml` at the repo root) on every push that changes `sinners-cure/`. The APK is on the run page; a commit message containing `[release]` also puts it on a GitHub Release page.
+GitHub Actions builds it (`.github/workflows/sinners-cure-apk.yml`) on every push to `main` that changes the app. Builds are numbered from 101 on, above the builds made while the app lived in the `neziarei-sage-chart` repository (up to 38), so they install as updates. The APK is on the run page; a commit message containing `[release]` also puts it on a GitHub Release page.
 
 ## Develop
 

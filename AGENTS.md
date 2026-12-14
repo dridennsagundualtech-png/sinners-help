@@ -1,6 +1,6 @@
 # Sinner's Help
 
-This folder is a standalone offline app, disconnected from Lovable. It has nothing to do with the ChartPilot app in the rest of this repo.
+A standalone offline app. It began in the `sinners-cure/` folder of the `neziarei-sage-chart` repository and moved here with its history; the package id (`app.sinnerscure.bible`) and the signing key (`android/app/sideload.keystore`) are unchanged so new builds update existing installs. Work on `main`; a commit message with `[release]` publishes a GitHub Release (`sinners-help-build-N`).
 
 ## Architecture
 
@@ -15,7 +15,7 @@ This folder is a standalone offline app, disconnected from Lovable. It has nothi
 - Read-aloud (`src/lib/speech.ts`): English in the Android app uses bundled neural voices through `NaturalVoicePlugin.java` (sherpa-onnx): Grace and Gabriel (Supertonic 3 styles F1/M5, one model) and Alan (Piper). The AAR and models are downloaded by `scripts/fetch-voices.sh` in CI, not kept in git. The plugin generates sentence by sentence and waits ("Loading voice…", `loading` events) until the rest can be made before it is needed, so playback has no lags. Tagalog, or the "Phone's voice" setting, uses Android text-to-speech (`fil-PH`); a browser uses speechSynthesis. No online APIs. Never call `generateWithCallback` from Java (its JNI looks up a Kotlin-only signature and aborts the app).
 - Read-along (`src/lib/read-along.ts`, `components/words.tsx`): a reading is built from the pieces a screen shows (`makeReading`, `prayerReading`); chunks keep their character range, the plugin's `progress` events map back to a word (sentence for the phone voice), and tapping a word restarts from it (`seekReading`). Screens pass `rid` + `base` to `Words`/`VerseSpan`/`PrayerText`.
 - Language: English or Tagalog (`src/lib/lang.ts`). The language is read once at startup; Settings saves it and reloads the app. Use `t(english, tagalog)` for UI text; Tagalog content lives in `src/data/*.tl.ts` keyed like the English files. Scripture (Bible, Mass readings, Rosary verses) stays English; data keys compared in code (rankLabel, season, prayer groups, day codes) stay English and are translated only for display (`rankText`, `seasonName`). `src/test/tagalog.test.ts` checks every day of 2026-2028 gets a Tagalog name.
-- Android app: Capacitor (`android/`), built by `.github/workflows/sinners-cure-apk.yml` at the repo root. Phone-only features (notifications, widget data, share, read-aloud, haptics) live in `src/lib/native.ts` and must no-op in a browser.
+- Android app: Capacitor (`android/`), built by `.github/workflows/sinners-cure-apk.yml`. Phone-only features (notifications, widget data, share, read-aloud, haptics) live in `src/lib/native.ts` and must no-op in a browser.
 - Home-screen widget: `android/app/src/main/java/app/sinnerscure/bible/TodayWidget.java` reads `widget.days` (Capacitor Preferences) written from `getToday()`.
 - Icons come from `src/components/icons.tsx` (useAnimations, bundled, MIT), exported under the old lucide names; import icons from there, not from lucide-react (only the unused `components/ui` kit still does). Add a new icon there by mapping it to the nearest useAnimations shape.
 - Routing uses hash history (`#/rosary`) so the app works from local files.
