@@ -57,6 +57,14 @@ Every key starts with `sc.`. Keys added by Ask Scripture:
 | `sc.ethiopicShown` | `true`/`false`: whether the More page shows the Ethiopian canon reference (default `true`)                                                                    |
 | `sc.nativeAi`      | The larger AI from Settings: `{ enabled }` (the .gguf itself is in the Android app's private files, `files/models/`, not in localStorage)                     |
 
+Other keys with a rule attached:
+
+| Key             | What                                                                                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sc.rosary`     | `{ set, index, day, at?, started, litany, stMichael }`: `day` is when it was begun, `at` the time of the last step. Starts fresh on another day unless still being prayed (`unfinished.ts`) |
+| `sc.chaplet`    | The step reached (a number), with `sc.chapletBegun` `{ day, at }` beside it for the same rule                                                                                               |
+| `sc.resolution` | `{ date, text }`: made at the night examination, shown on Today that evening and the next day only (`resolution.ts`)                                                                        |
+
 Existing keys are unchanged: `sc.settings`, `sc.translation`, `sc.highlights`, `sc.bookmarks`, `sc.notes`, `sc.bible.last`,
 `sc.rosary`, `sc.chaplet`, `sc.confession`, `sc.path`, `sc.prayedDays`, `sc.plans`, `sc.intentions`, `sc.resolution`, and others.
 

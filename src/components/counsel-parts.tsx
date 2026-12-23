@@ -26,17 +26,17 @@ export function PassageView({
   compact?: boolean;
 }) {
   const verses = usePassage([span]);
-  const [book, c, v1] = span;
+  const [book, c, v1, , v2] = span;
   return (
     <div>
       <Link
         to="/bible"
-        search={{ book, ch: c, v: v1 }}
+        search={{ book, ch: c, v: v1, ...(v2 > v1 ? { to: v2 } : {}) }}
         className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary"
       >
         {spanLabel(span)} <ChevronRight className="size-4" aria-hidden />
       </Link>
-      <div className={compact ? "font-serif text-[1.15rem] leading-snug" : "scripture"}>
+      <div className={compact ? "font-serif text-lead leading-snug" : "scripture"}>
         {verses === undefined && <span className="text-muted-foreground">…</span>}
         {verses?.map((v) =>
           onSelect ? (
@@ -65,7 +65,7 @@ export function AskFab() {
   return (
     <Link
       to="/counsel"
-      className="fixed bottom-[calc(5rem+max(env(safe-area-inset-bottom),var(--safe-area-inset-bottom,0px)))] right-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-[0_8px_24px_-12px_rgb(0_0_0/0.6)] active:scale-[0.98]"
+      className="fixed bottom-[calc(var(--above-nav)+16px)] right-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-[0_8px_24px_-12px_rgb(0_0_0/0.6)] active:scale-[0.98]"
     >
       <BookHeart className="size-5" aria-hidden />
       {t("Ask Scripture", "Magtanong sa Kasulatan")}

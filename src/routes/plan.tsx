@@ -75,12 +75,12 @@ function PlanPage() {
               className={`rounded-xl border px-4 py-3 text-left ${settings.goal === value ? "border-foreground bg-card" : "bg-transparent"}`}
             >
               <span className="block font-semibold">{label}</span>
-              <span className="block text-[0.95rem] text-muted-foreground">{detail}</span>
+              <span className="block text-small text-muted-foreground">{detail}</span>
             </button>
           ))}
         </div>
       </Section>
-      <p className="mt-6 text-[0.95rem] text-muted-foreground">
+      <p className="mt-6 text-small text-muted-foreground">
         {t(
           "Some practices tick themselves when you finish them in the app: the readings, the Angelus, the Rosary, the Chaplet and the night examination.",
           "Kusang natsetsekan ang ilang gawain kapag natapos mo sa app: ang mga pagbasa, ang Orasyon, ang Rosaryo, ang Koronilya at ang pagsusuri sa gabi.",

@@ -171,7 +171,7 @@ function CounselPage() {
             "For example: I keep losing my temper with my family",
             "Halimbawa: Lagi akong nagagalit sa pamilya ko",
           )}
-          className="w-full rounded-xl border border-input bg-card p-4 font-serif text-[1.2rem] leading-snug"
+          className="w-full rounded-xl border border-input bg-card p-4 font-serif text-lead leading-snug"
           aria-label={t("What are you going through?", "Ano ang pinagdadaanan mo?")}
         />
         <Btn type="submit" className="mt-3 w-full" disabled={busy || !text.trim()}>
@@ -180,7 +180,7 @@ function CounselPage() {
             : t("Ask", "Magtanong")}
         </Btn>
         {TL && (
-          <p className="mt-2 text-[0.92rem] text-muted-foreground">
+          <p className="mt-2 text-small text-muted-foreground">
             Puwede kang magtanong sa Tagalog o Taglish. Nasa Ingles ang mga talata ng Bibliya.
           </p>
         )}
@@ -196,7 +196,7 @@ function CounselPage() {
                 type="button"
                 onClick={() => void ask(ex)}
                 disabled={busy}
-                className="min-h-11 rounded-full bg-secondary px-4 py-2 text-left text-[0.98rem]"
+                className="min-h-11 rounded-full bg-secondary px-4 py-2 text-left text-small"
               >
                 {ex}
               </button>
@@ -215,7 +215,7 @@ function CounselPage() {
 function CrisisCard() {
   return (
     <section className="mt-6 rounded-xl border-2 border-rubric bg-card p-5" role="alert">
-      <h2 className="font-serif text-[1.45rem] font-semibold">{CRISIS_HELP.title()}</h2>
+      <h2 className="font-serif text-heading font-semibold">{CRISIS_HELP.title()}</h2>
       <p className="mt-2">{CRISIS_HELP.body()}</p>
       <ul className="mt-3 space-y-2">
         {CRISIS_HELP.lines().map((l) => (
@@ -231,7 +231,7 @@ function CrisisCard() {
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-[0.95rem] text-muted-foreground">{CRISIS_HELP.elsewhere()}</p>
+      <p className="mt-3 text-small text-muted-foreground">{CRISIS_HELP.elsewhere()}</p>
     </section>
   );
 }
@@ -288,8 +288,8 @@ function Answer({ current }: { current: Current }) {
 
   return (
     <article ref={top} className="mt-8 scroll-mt-4">
-      <p className="font-serif text-[1.35rem] italic leading-snug">“{entry.question}”</p>
-      <p className="mt-1 text-[0.9rem] text-muted-foreground">
+      <p className="font-serif text-heading italic leading-snug">“{entry.question}”</p>
+      <p className="mt-1 text-small text-muted-foreground">
         {new Date(entry.at).toLocaleString(LOCALE, { dateStyle: "medium", timeStyle: "short" })}
       </p>
 
@@ -301,11 +301,11 @@ function Answer({ current }: { current: Current }) {
             {topics.map((x) => (TL ? x.title.tl : x.title.en)).join(" · ")}
           </h2>
         )}
-        {prepared && <p className="mt-1 text-[1.05rem]">{counselText(topics)}</p>}
+        {prepared && <p className="mt-1">{counselText(topics)}</p>}
         <Reflection current={current} prepared={prepared} />
       </section>
 
-      <h2 className="mt-8 font-serif text-[1.5rem] font-semibold">
+      <h2 className="mt-8 font-serif text-heading font-semibold">
         {t("What Scripture says", "Ang sinasabi ng Kasulatan")}
       </h2>
       <div className="mt-2 space-y-5">
@@ -337,7 +337,7 @@ function Answer({ current }: { current: Current }) {
 
       {actions.length > 0 && (
         <section className="mt-7">
-          <h2 className="font-serif text-[1.35rem] font-semibold">
+          <h2 className="font-serif text-heading font-semibold">
             {t("Take it to prayer", "Dalhin sa panalangin")}
           </h2>
           <List className="mt-3">
@@ -350,9 +350,7 @@ function Answer({ current }: { current: Current }) {
               >
                 <span>
                   <span className="block font-semibold">{a.label}</span>
-                  {a.why && (
-                    <span className="block text-[0.95rem] text-muted-foreground">{a.why}</span>
-                  )}
+                  {a.why && <span className="block text-small text-muted-foreground">{a.why}</span>}
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               </button>
@@ -390,7 +388,7 @@ function Answer({ current }: { current: Current }) {
 
       {open && (
         <section className="mt-4">
-          <p className="text-[0.95rem] text-muted-foreground">
+          <p className="text-small text-muted-foreground">
             {t(
               "Related passages (OpenBible.info cross-references).",
               "Kaugnay na mga sipi (cross-references ng OpenBible.info).",
@@ -412,6 +410,7 @@ function Answer({ current }: { current: Current }) {
 
       {sel && (
         <VerseActions
+          key={sel.key}
           vkey={sel.key}
           label={refLabel(sel.key)}
           text={sel.text}
@@ -461,7 +460,7 @@ function VersesUsed({ text }: { text: string }) {
   if (!refs.length) return null;
   return (
     <div className="mt-3">
-      <p className="text-[0.9rem] font-semibold text-muted-foreground">
+      <p className="text-small font-semibold text-muted-foreground">
         {t("Verses in this reflection", "Mga talata sa pagninilay na ito")}
       </p>
       <div className="mt-1.5 flex flex-wrap gap-2">
@@ -485,7 +484,7 @@ function VersesUsed({ text }: { text: string }) {
 function ReflectionText({ text }: { text: string }) {
   return (
     <>
-      <p className="mt-1 font-serif text-[1.2rem] leading-relaxed">
+      <p className="mt-1 font-serif text-lead leading-relaxed">
         <RefText text={text} />
       </p>
       <VersesUsed text={text} />
@@ -584,7 +583,7 @@ function Reflection({ current, prepared }: { current: Current; prepared: boolean
           {TL ? " (sa Ingles)" : ""}
         </h3>
         <ReflectionText text={checked} />
-        <p className="mt-2 text-[0.88rem] text-muted-foreground">
+        <p className="mt-2 text-small text-muted-foreground">
           {t(
             "Written beforehand for these verses and checked against them. It is not a priest or a doctor.",
             "Isinulat nang maaga para sa mga talatang ito at sinuri laban sa mga ito. Hindi ito pari o doktor.",
@@ -611,7 +610,7 @@ function Reflection({ current, prepared }: { current: Current; prepared: boolean
               )}
             </p>
           )}
-          <p className="mt-1 font-serif text-[1.2rem] leading-relaxed" aria-live="polite">
+          <p className="mt-1 font-serif text-lead leading-relaxed" aria-live="polite">
             <RefText text={text} />
             {writing && (
               <span
@@ -621,7 +620,7 @@ function Reflection({ current, prepared }: { current: Current; prepared: boolean
             )}
           </p>
           {!writing && <VersesUsed text={text} />}
-          <p className="mt-2 text-[0.88rem] text-muted-foreground">
+          <p className="mt-2 text-small text-muted-foreground">
             {big
               ? t(
                   "Written on this phone by the larger offline AI from the verses below only. It can make mistakes: the verses are exact, the reflection may not be. It is not a priest or a doctor.",
@@ -647,7 +646,7 @@ function Reflection({ current, prepared }: { current: Current; prepared: boolean
           )}
         </p>
       )}
-      {note && <p className="mt-2 text-[0.95rem] text-muted-foreground">{note}</p>}
+      {note && <p className="mt-2 text-small text-muted-foreground">{note}</p>}
       {!writing && !stored && ready && (
         <Btn variant="outline" className="mt-1" onClick={() => void write()}>
           {t(
@@ -657,7 +656,7 @@ function Reflection({ current, prepared }: { current: Current; prepared: boolean
         </Btn>
       )}
       {!ready && !writing && !stored && (
-        <p className="mt-1 text-[0.95rem] text-muted-foreground">
+        <p className="mt-1 text-small text-muted-foreground">
           {t(
             "An offline AI can write a short reflection from these verses. ",
             "Maaaring sumulat ng maikling pagninilay mula sa mga talatang ito ang offline AI. ",
@@ -688,7 +687,7 @@ function HistoryList({ activeId }: { activeId: string | undefined }) {
               }}
               className={`min-h-14 flex-1 py-2 text-left ${h.id === activeId ? "text-primary" : ""}`}
             >
-              <span className="line-clamp-2 font-serif text-[1.12rem] leading-snug">
+              <span className="line-clamp-2 font-serif text-lead leading-snug">
                 {h.saved && (
                   <Bookmark
                     className="mr-1 inline size-4 fill-current text-rubric"
@@ -697,7 +696,7 @@ function HistoryList({ activeId }: { activeId: string | undefined }) {
                 )}
                 {h.question}
               </span>
-              <span className="block text-[0.88rem] text-muted-foreground">
+              <span className="block text-small text-muted-foreground">
                 {new Date(h.at).toLocaleDateString(LOCALE, { dateStyle: "medium" })}
               </span>
             </button>

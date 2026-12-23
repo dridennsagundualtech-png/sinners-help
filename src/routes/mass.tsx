@@ -12,6 +12,7 @@ import {
 } from "@/data/bible";
 import { getToday } from "@/lib/today";
 import { dateKey } from "@/lib/liturgy";
+import { parseDay, useTodayKey } from "@/lib/now";
 import { markPath, useStreak } from "@/lib/streak";
 import { shareText } from "@/lib/share";
 import { useSettings } from "@/lib/settings";
@@ -25,12 +26,8 @@ export const Route = createFileRoute("/mass")({
   component: MassPage,
 });
 
-const parse = (k: string) => {
-  const [y, m, d] = k.split("-").map(Number);
-  return new Date(y ?? 2000, (m ?? 1) - 1, d ?? 1);
-};
 const shift = (k: string, n: number) => {
-  const d = parse(k);
+  const d = parseDay(k);
   return dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
 };
 
@@ -45,16 +42,18 @@ function MassPage() {
   const { settings } = useSettings();
   const [tr] = useTranslation();
   const [sel, setSel] = useState<{ key: string; text: string } | null>(null);
+  const todayKey = useTodayKey();
   if (!hydrated) return <Page title={l("Today's Mass", "Ang Misa ngayon")}>{null}</Page>;
 
-  const todayKey = dateKey(new Date());
   const key = d ?? todayKey;
   const isToday = key === todayKey;
-  const date = parse(key);
+  const date = parseDay(key);
   const t = getToday(date, settings.calendar);
   const read = isToday && todayItems.includes("readings");
-  const go = (k: string) =>
+  const go = (k: string) => {
+    setSel(null);
     void navigate({ to: "/mass", search: k === todayKey ? {} : { d: k }, replace: true });
+  };
 
   return (
     <Page
@@ -83,7 +82,7 @@ function MassPage() {
         </>
       }
     >
-      <div className="-mt-2 mb-5 flex items-center gap-1">
+      <div className="-mt-2 mb-5 flex flex-wrap items-center gap-1">
         <IconBtn
           label={l("Previous day", "Nakaraang araw")}
           onClick={() => go(shift(key, -1))}
@@ -116,20 +115,18 @@ function MassPage() {
         </IconBtn>
       </div>
 
-      <p className="text-[1.05rem]">{t.mass.about}</p>
-      {t.mass.note && (
-        <p className="mt-3 font-serif text-[1.1rem] italic text-rubric">{t.mass.note}</p>
-      )}
+      <p className="">{t.mass.about}</p>
+      {t.mass.note && <p className="mt-3 font-serif text-lead italic text-rubric">{t.mass.note}</p>}
       {t.mass.memorials
         .filter((m) => m.name !== t.mass.title)
         .map((m) => (
-          <p key={m.name} className="mt-3 text-[0.98rem] text-muted-foreground">
+          <p key={m.name} className="mt-3 text-small text-muted-foreground">
             {rankText(m.label)}: {m.name}
             {m.about ? `. ${m.about}` : ""}
           </p>
         ))}
 
-      <p className="mt-6 text-[0.92rem] text-muted-foreground">
+      <p className="mt-6 text-small text-muted-foreground">
         {l("Text", "Teksto")}: {TRANSLATIONS[tr].name}.{" "}
         <Link to="/more/settings" className="underline underline-offset-2">
           {l("Change", "Palitan")}
@@ -150,7 +147,7 @@ function MassPage() {
 
       {t.mass.readings.some((r) => r.kind === "gospel") && (
         <section className="mt-10 rounded-xl bg-secondary p-5">
-          <h2 className="font-serif text-[1.35rem] font-semibold">
+          <h2 className="font-serif text-heading font-semibold">
             {l("Pray with the Gospel", "Manalangin gamit ang Ebanghelyo")}
           </h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5">
@@ -206,6 +203,7 @@ function MassPage() {
 
       {sel && (
         <VerseActions
+          key={sel.key}
           vkey={sel.key}
           label={refLabel(sel.key)}
           text={sel.text}
@@ -255,19 +253,17 @@ function ReadingBlock({
     return (
       <section>
         <h2 className="rubric">{reading.label}</h2>
-        <p className="mt-1 font-serif text-[1.3rem]">{option.citation}</p>
+        <p className="mt-1 font-serif text-lead">{option.citation}</p>
       </section>
     );
   }
 
   return (
     <section>
-      <div className="flex items-start justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0">
           <h2 className="rubric">{reading.label}</h2>
-          <h3 className="font-serif text-[1.45rem] font-semibold leading-tight">
-            {option.citation}
-          </h3>
+          <h3 className="font-serif text-heading font-semibold leading-tight">{option.citation}</h3>
         </div>
         {verses && verses.length > 0 && spoken && (
           <ListenButton id={rid} lang="en" text={spoken.text} className="shrink-0" />
@@ -286,7 +282,7 @@ function ReadingBlock({
               role="radio"
               aria-checked={i === choice}
               onClick={() => setChoice(i)}
-              className={`min-h-10 rounded-full px-3 text-[0.95rem] font-medium ${i === choice ? "bg-foreground text-background" : "bg-secondary"}`}
+              className={`min-h-10 rounded-full px-3 text-small font-medium ${i === choice ? "bg-foreground text-background" : "bg-secondary"}`}
             >
               {o.note === "shorter"
                 ? l("Shorter form", "Maikling anyo")
@@ -298,7 +294,7 @@ function ReadingBlock({
         </div>
       )}
       {renumbered && (
-        <p className="mt-2 text-[0.92rem] text-muted-foreground">
+        <p className="mt-2 text-small text-muted-foreground">
           {l(
             "This book is numbered differently in Bibles translated from the Latin, so the passage may start or end a verse or two away.",
             "Iba ang pagbilang sa aklat na ito sa mga Bibliyang isinalin mula sa Latin, kaya maaaring magsimula o magtapos ang bahagi nang isa o dalawang talata ang layo.",
@@ -333,7 +329,7 @@ function ReadingBlock({
         ))}
       </div>
       {ENDINGS[reading.kind] && verses && verses.length > 0 && (
-        <p className="mt-3 font-serif text-[1.1rem] italic text-rubric">{ENDINGS[reading.kind]}</p>
+        <p className="mt-3 font-serif text-lead italic text-rubric">{ENDINGS[reading.kind]}</p>
       )}
     </section>
   );

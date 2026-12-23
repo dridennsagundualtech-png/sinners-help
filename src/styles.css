@@ -17,6 +17,21 @@
  * Flat: no gradients, no glows.
  */
 
+/*
+ * Sizes. The reader's text size sets the root font size, so every word (rem) grows fully.
+ * Everything around the words (--spacing: icons, padding, bars) grows only a little, and
+ * headings stop before a long word is wider than the phone: large text gets the room.
+ */
+@theme {
+  --spacing: calc(4px * var(--ui));
+  --text-page: min(2.1rem, 11vw);
+  --text-title: min(1.75rem, 10vw);
+  --text-heading: min(1.5rem, 9vw);
+  --text-lead: 1.2rem;
+  --text-small: 0.95rem;
+  --text-tab: min(0.8rem, 4.6vw);
+}
+
 @theme inline {
   --font-serif: "EB Garamond", Georgia, serif;
   --font-sans: "Source Sans 3 Variable", system-ui, sans-serif;
@@ -58,6 +73,17 @@
 }
 
 :root {
+  /* Set with the text size (index.html, routes/__root.tsx): 1 is normal, 1.75 the largest. */
+  --text-scale: 1;
+  --ui: calc(1 + (var(--text-scale) - 1) * 0.25);
+  --safe-top: max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
+  --nav-height: calc(64px * var(--ui));
+  /* Where a bar above the bottom navigation sits. */
+  --above-nav: calc(var(--nav-height) + var(--safe-bottom));
+  /* Height of an open bar or panel at the bottom (useBottomBar in lib/toast.ts). */
+  --bottom-bar: 0px;
+
   --background: #f4ede0;
   --card: #fbf7ef;
   --secondary: #ece3d2;
@@ -135,6 +161,7 @@
     font-size: 1.0625rem;
     line-height: 1.55;
     font-variant-numeric: lining-nums;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
   }
   button,
@@ -164,8 +191,9 @@
 /* Scripture and prayer text */
 @utility scripture {
   font-family: var(--font-serif);
-  font-size: 1.32rem;
-  line-height: 1.62;
+  font-size: min(1.32rem, 9.4vw);
+  /* Large words on a narrow page need less air between the lines. */
+  line-height: calc(1.62 - (var(--text-scale) - 1) * 0.24);
 }
 
 /* A rubric: red small caps that name a part of the liturgy, as in a missal. */
@@ -173,7 +201,7 @@
   font-family: var(--font-serif);
   font-variant: small-caps;
   letter-spacing: 0.04em;
-  font-size: 1.05rem;
+  font-size: min(1.05rem, 5.6vw);
   font-weight: 500;
   color: var(--color-rubric);
 }
@@ -185,11 +213,18 @@
 }
 
 @utility pt-safe {
-  padding-top: max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px));
+  padding-top: var(--safe-top);
 }
 
 @utility pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
+  padding-bottom: var(--safe-bottom);
+}
+
+/* Four short choices in one row, or two by two when their words need the room (never three and one). */
+@utility four-choices {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(clamp(22.5%, (4.6rem - 22.5%) * 999, 45%), 1fr));
 }
 
 /* The ribbon bookmark of a missal, in the day's liturgical color. */

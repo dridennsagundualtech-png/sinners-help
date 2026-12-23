@@ -1,13 +1,16 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { RotateCcw } from "@/components/icons";
-import { BeadPrayer } from "@/components/bead-prayer";
+import { BeadPrayer, PrayBar } from "@/components/bead-prayer";
 import { BeadRing } from "@/components/bead-ring";
-import { Btn, List, Page, Switch } from "@/components/app-ui";
+import { Btn, IconBtn, List, Page, Switch } from "@/components/app-ui";
 import { MYSTERY_SETS, mysteriesForDate, type MysterySetId } from "@/data/rosary";
 import { rosarySteps } from "@/lib/steps";
 import { useLocal } from "@/lib/storage";
 import { dateKey } from "@/lib/liturgy";
+import { undoToast } from "@/lib/toast";
+import { parseDay, useToday } from "@/lib/now";
+import { isOver } from "@/lib/unfinished";
 import { IntentionsBox } from "@/components/intentions-box";
 import { t } from "@/lib/lang";
 
@@ -22,7 +25,10 @@ export const Route = createFileRoute("/rosary")({
 interface Progress {
   set: MysterySetId | null;
   index: number;
+  /** The day it was begun (or the mysteries were chosen). */
   day: string;
+  /** When the last step was taken. */
+  at?: number;
   started: boolean;
   litany: boolean;
   stMichael: boolean;
@@ -40,10 +46,19 @@ const INIT: Progress = {
 function RosaryPage() {
   const hydrated = useHydrated();
   const [p, setP] = useLocal<Progress>("sc.rosary", INIT);
-  const today = dateKey(new Date());
-  const todaySet = hydrated ? mysteriesForDate(new Date()) : "glorious";
-  // A rosary left unfinished on another day starts fresh with today's mysteries.
-  const stale = hydrated && p.day !== "" && p.day !== today;
+  const now = useToday();
+  const today = dateKey(now);
+  const todaySet = hydrated ? mysteriesForDate(now) : "glorious";
+  // One left unfinished on another day starts fresh with today's mysteries; one still being
+  // prayed at midnight carries on.
+  const over = (x: Progress) =>
+    isOver(
+      x,
+      today,
+      x.index >=
+        rosarySteps(x.set ?? todaySet, { litany: x.litany, stMichael: x.stMichael }).length,
+    );
+  const stale = hydrated && over(p);
   const setId: MysterySetId = p.set && !stale ? p.set : todaySet;
   const started = !stale && (p.started || p.index > 0);
   const steps = useMemo(
@@ -54,15 +69,17 @@ function RosaryPage() {
 
   const update = (patch: Partial<Progress>) =>
     setP((prev) => {
-      const fresh = prev.day !== "" && prev.day !== today;
-      return {
+      const fresh = prev.day === "" || over(prev);
+      const next = {
         ...INIT,
         ...prev,
-        ...(fresh ? { index: 0, started: false, set: null } : {}),
+        ...(fresh ? { index: 0, started: false, day: today } : {}),
         set: setId,
-        day: today,
+        at: Date.now(),
         ...patch,
       };
+      // Begun again from the start: it belongs to today.
+      return next.index === 0 ? { ...next, day: today } : next;
     });
 
   if (!hydrated) return <Page title={TITLE}>{null}</Page>;
@@ -71,15 +88,20 @@ function RosaryPage() {
   if (started) {
     return (
       <Page
+        compact
         title={set.name}
         action={
-          <button
-            type="button"
-            onClick={() => update({ started: false, index: 0 })}
-            className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-muted-foreground"
+          <IconBtn
+            label={t("Start over", "Magsimula muli")}
+            onClick={() => {
+              const before = p;
+              update({ started: false, index: 0 });
+              undoToast(t("Rosary started over", "Inulit ang Rosaryo"), () => setP(before));
+            }}
+            className="shrink-0"
           >
-            <RotateCcw className="size-4" aria-hidden /> {t("Restart", "Ulitin")}
-          </button>
+            <RotateCcw className="size-5" aria-hidden />
+          </IconBtn>
         }
       >
         <BeadPrayer
@@ -88,6 +110,7 @@ function RosaryPage() {
           onIndex={(i) => update({ index: i, started: true })}
           doneLabel={t("Rosary prayed", "Nadasal na ang Rosaryo")}
           pathItem="rosary"
+          day={parseDay(p.day || today)}
           shareMessage={t(
             `I prayed the ${set.name} of the Holy Rosary today. Queen of the Holy Rosary, pray for us.`,
             `Nadasal ko ngayon ang ${set.name} ng Banal na Rosaryo. Reyna ng Santo Rosaryo, ipanalangin mo kami.`,
@@ -105,11 +128,7 @@ function RosaryPage() {
         `Ngayon: ang ${MYSTERY_SETS[todaySet].name}`,
       )}
     >
-      <div
-        role="radiogroup"
-        aria-label={t("Mysteries", "Mga Misteryo")}
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
-      >
+      <div role="radiogroup" aria-label={t("Mysteries", "Mga Misteryo")} className="four-choices">
         {(Object.keys(MYSTERY_SETS) as MysterySetId[]).map((id) => (
           <button
             key={id}
@@ -117,7 +136,7 @@ function RosaryPage() {
             role="radio"
             aria-checked={id === setId}
             onClick={() => update({ set: id, index: 0 })}
-            className={`min-h-11 shrink-0 rounded-full px-4 font-semibold ${id === setId ? "bg-foreground text-background" : "bg-secondary"}`}
+            className={`min-h-11 rounded-full px-1 text-small font-semibold ${id === setId ? "bg-foreground text-background" : "bg-secondary"}`}
           >
             {shortName(MYSTERY_SETS[id].name)}
           </button>
@@ -126,8 +145,8 @@ function RosaryPage() {
 
       <div className="mt-6 flex items-center gap-5">
         <BeadRing current={-1} className="w-28 shrink-0" />
-        <div>
-          <h2 className="font-serif text-[1.6rem] font-semibold leading-tight">{set.name}</h2>
+        <div className="min-w-0">
+          <h2 className="font-serif text-title font-semibold leading-tight">{set.name}</h2>
           <p className="mt-1 text-muted-foreground">
             {t(`Prayed on ${set.days.replace(" & ", " and ")}`, `Dinadasal tuwing ${set.days}`)}
           </p>
@@ -137,12 +156,12 @@ function RosaryPage() {
       <ol className="mt-5 space-y-3">
         {set.mysteries.map((m, i) => (
           <li key={m.title} className="flex gap-3">
-            <span className="w-5 shrink-0 text-right font-serif text-[1.2rem] text-rubric">
+            <span className="w-5 shrink-0 text-right font-serif text-lead text-rubric">
               {i + 1}
             </span>
             <span>
-              <span className="block font-serif text-[1.22rem] leading-snug">{m.title}</span>
-              <span className="block text-[0.95rem] text-muted-foreground">
+              <span className="block font-serif text-lead leading-snug">{m.title}</span>
+              <span className="block text-small text-muted-foreground">
                 {m.scripture} · {t("Fruit", "Bunga")}: {m.fruit}
               </span>
             </span>
@@ -150,11 +169,7 @@ function RosaryPage() {
         ))}
       </ol>
 
-      <Btn className="mt-7 w-full" onClick={() => update({ started: true, index: 0 })}>
-        {t("Begin the Rosary", "Simulan ang Rosaryo")}
-      </Btn>
-
-      <h2 className="mt-9 font-serif text-[1.35rem] font-semibold">
+      <h2 className="mt-9 font-serif text-heading font-semibold">
         {t("Before you begin", "Bago ka magsimula")}
       </h2>
       <div className="mt-3">
@@ -174,12 +189,17 @@ function RosaryPage() {
           onChange={(v) => update({ stMichael: v })}
         />
       </List>
-      <p className="mt-4 text-[0.95rem] text-muted-foreground">
+      <p className="mt-4 text-small text-muted-foreground">
         {t(
           "Tap the beads or Next to move on. Your place is kept if you close the app, until the end of the day.",
           "Pindutin ang mga butil o ang Susunod upang magpatuloy. Naitatabi ang iyong puwesto kahit isara mo ang app, hanggang matapos ang araw.",
         )}
       </p>
+      <PrayBar>
+        <Btn className="flex-1" onClick={() => update({ started: true, index: 0 })}>
+          {t("Begin the Rosary", "Simulan ang Rosaryo")}
+        </Btn>
+      </PrayBar>
     </Page>
   );
 }

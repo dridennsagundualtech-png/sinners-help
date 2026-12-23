@@ -3,7 +3,13 @@ import { Languages, Moon, Sun, Volume2 } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { Btn, List, Page, Section, Switch } from "@/components/app-ui";
 import { AskScriptureSettings } from "@/components/ask-scripture-settings";
-import { TEXT_SCALES, useSettings, type Settings, type VoiceId } from "@/lib/settings";
+import {
+  TEXT_SCALES,
+  textSizeName,
+  useSettings,
+  type Settings,
+  type VoiceId,
+} from "@/lib/settings";
 import { TRANSLATIONS, useTranslation, type TranslationId } from "@/data/bible";
 import { ETHIOPIC_NAME } from "@/data/ethiopic";
 import { isNative, scheduleReminders, updateWidget } from "@/lib/native";
@@ -20,11 +26,6 @@ import {
 export const Route = createFileRoute("/more/settings")({
   component: SettingsPage,
 });
-
-const SIZE_NAMES = t(
-  ["Normal", "Large", "Larger", "Extra large", "Huge"],
-  ["Karaniwan", "Malaki", "Mas malaki", "Napakalaki", "Pinakamalaki"],
-);
 
 const VOICES: { id: VoiceId; name: string; about: string }[] = [
   {
@@ -156,7 +157,7 @@ function SettingsPage() {
   return (
     <Page back={{ to: "/more", label: t("More", "Iba pa") }} title={t("Settings", "Mga Setting")}>
       <Section title={t("Language", "Wika")} className="mt-2">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">
           {(
             [
               ["en", "English"],
@@ -173,7 +174,7 @@ function SettingsPage() {
             </Choice>
           ))}
         </div>
-        <p className="mt-3 text-[0.95rem] text-muted-foreground">
+        <p className="mt-3 text-small text-muted-foreground">
           {t(
             "Menus, prayers, the Rosary and guides change language. The Bible and Mass readings stay in English.",
             "Magbabago ang wika ng mga menu, dasal, Rosaryo at gabay. Mananatiling Ingles ang Bibliya at mga pagbasa sa Misa.",
@@ -182,7 +183,7 @@ function SettingsPage() {
       </Section>
 
       <Section title={t("Theme", "Tema")}>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">
           <Choice
             active={settings.theme === "light"}
             onClick={() => update({ theme: "light" })}
@@ -208,15 +209,15 @@ function SettingsPage() {
           )}
         </p>
         <div className="grid gap-2">
-          {TEXT_SCALES.map((s, i) => (
+          {TEXT_SCALES.map((s) => (
             <Choice
               key={s}
               active={settings.textScale === s}
               onClick={() => update({ textScale: s })}
               className="justify-between"
             >
-              <span>{SIZE_NAMES[i]}</span>
-              <span className="font-serif font-medium" style={{ fontSize: `${1 + i * 0.18}rem` }}>
+              <span>{textSizeName(s)}</span>
+              <span className="font-serif font-medium" style={{ fontSize: `${17 * s}px` }}>
                 Aa
               </span>
             </Choice>
@@ -237,7 +238,7 @@ function SettingsPage() {
               <span>
                 {TRANSLATIONS[id].name} {t("(Catholic)", "(Katoliko)")}
               </span>
-              <span className="text-[0.95rem] font-normal text-muted-foreground">
+              <span className="text-small font-normal text-muted-foreground">
                 {TRANSLATIONS[id].about}
               </span>
             </Choice>
@@ -247,7 +248,7 @@ function SettingsPage() {
             className="flex min-h-12 flex-col items-start rounded-xl border border-dashed border-input px-4 py-3 text-left"
           >
             <span className="font-semibold">{ETHIOPIC_NAME}</span>
-            <span className="text-[0.95rem] text-muted-foreground">
+            <span className="text-small text-muted-foreground">
               {t(
                 "Reference only: opens a separate reader. It is never the app's Bible and is never used for readings, the Rosary, search or Ask Scripture.",
                 "Sanggunian lamang: nagbubukas ng hiwalay na pambasa. Hindi ito kailanman ang Bibliya ng app at hindi ginagamit sa mga pagbasa, Rosaryo, paghahanap o Magtanong sa Kasulatan.",
@@ -255,7 +256,7 @@ function SettingsPage() {
             </span>
           </Link>
         </div>
-        <p className="mt-3 text-[0.95rem] text-muted-foreground">
+        <p className="mt-3 text-small text-muted-foreground">
           {t(
             "Used for the Bible, the Mass readings and the Rosary verses. The widget and reminders always use the Douay-Rheims.",
             "Ginagamit para sa Bibliya, mga pagbasa sa Misa at mga talata sa Rosaryo. Laging Douay-Rheims ang gamit ng widget at mga paalala.",
@@ -275,7 +276,7 @@ function SettingsPage() {
                 "Sa Android app, nagpapadala ito ng notification araw-araw. Sa browser, lumalabas lang ito habang bukas ang app.",
               )}
         </p>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <input
             type="time"
             value={settings.reminder}
@@ -352,13 +353,13 @@ function SettingsPage() {
               className={`flex-col items-start py-3 text-left ${voiceReady(v.id) || !native ? "" : "opacity-50"}`}
             >
               <span>{v.name}</span>
-              <span className="text-[0.95rem] font-normal text-muted-foreground">
+              <span className="text-small font-normal text-muted-foreground">
                 {voiceReady(v.id) || !native
                   ? v.about
                   : t("Not included in this build.", "Hindi kasama sa build na ito.")}
               </span>
               {native && v.id !== "phone" && voiceReady(v.id) && (
-                <span className="mt-1 text-[0.9rem] font-normal text-foreground">
+                <span className="mt-1 text-small font-normal text-foreground">
                   {speedNote(voiceSpeed[v.id])}
                 </span>
               )}
@@ -387,7 +388,7 @@ function SettingsPage() {
           ))}
         </div>
 
-        <p className="mt-5 text-[0.95rem] text-muted-foreground">
+        <p className="mt-5 text-small text-muted-foreground">
           {t(
             "Tagalog prayers are read by your phone's Filipino voice.",
             "Binabasa ang mga dasal sa Tagalog gamit ang Filipino na boses ng iyong telepono.",
@@ -417,7 +418,7 @@ function SettingsPage() {
 
       <AskScriptureSettings />
 
-      <p className="mt-10 text-[0.9rem] text-muted-foreground">
+      <p className="mt-10 text-small text-muted-foreground">
         {t(
           "Mass calendar and reading list adapted from the public-domain Tamil Catholic Lectionary project by Br. Jayarathina Madharasan SDR. Voices: Supertonic (Grace, Gabriel) and Piper (Alan), run on the phone with sherpa-onnx. Ask Scripture: all-MiniLM-L6-v2 (sentence-transformers, Apache-2.0) with ONNX Runtime, cross-references from OpenBible.info (CC BY), and the optional SmolLM2 360M Instruct (Hugging Face, Apache-2.0) run by llama.cpp through wllama, or the optional Qwen2.5 1.5B Instruct (Qwen team, Apache-2.0) run by llama.cpp. Icons: useAnimations (MIT). Everything you save stays on this phone.",
           "Ang kalendaryo ng Misa at listahan ng mga pagbasa ay hango sa pampublikong proyektong Tamil Catholic Lectionary ni Br. Jayarathina Madharasan SDR. Mga boses: Supertonic (Grace, Gabriel) at Piper (Alan), tumatakbo sa telepono gamit ang sherpa-onnx. Magtanong sa Kasulatan: all-MiniLM-L6-v2 (sentence-transformers, Apache-2.0) gamit ang ONNX Runtime, cross-references mula sa OpenBible.info (CC BY), at ang opsyonal na SmolLM2 360M Instruct (Hugging Face, Apache-2.0) na pinatatakbo ng llama.cpp sa pamamagitan ng wllama, o ang opsyonal na Qwen2.5 1.5B Instruct (Qwen team, Apache-2.0) na pinatatakbo ng llama.cpp. Mga icon: useAnimations (MIT). Lahat ng sine-save mo ay nasa teleponong ito lamang.",

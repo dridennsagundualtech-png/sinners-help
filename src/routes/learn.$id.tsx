@@ -19,16 +19,14 @@ function Block({ b }: { b: GuideBlock }) {
     case "p":
       return <p>{b.text}</p>;
     case "h":
-      return (
-        <h2 className="pt-4 font-serif text-[1.45rem] font-semibold leading-tight">{b.text}</h2>
-      );
+      return <h2 className="pt-4 font-serif text-heading font-semibold leading-tight">{b.text}</h2>;
     case "note":
       return <p className="rounded-xl bg-secondary p-4">{b.text}</p>;
     case "quote":
       return (
         <figure className="border-l-2 border-primary py-1 pl-4">
           <blockquote className="scripture italic">{b.text}</blockquote>
-          <figcaption className="mt-1 text-[0.95rem] text-muted-foreground">{b.cite}</figcaption>
+          <figcaption className="mt-1 text-small text-muted-foreground">{b.cite}</figcaption>
         </figure>
       );
     case "list": {
@@ -38,7 +36,7 @@ function Block({ b }: { b: GuideBlock }) {
           {b.items.map((item, i) => (
             <li key={item} className="flex gap-3">
               {b.ordered ? (
-                <span className="w-5 shrink-0 text-right font-serif text-[1.15rem] text-rubric">
+                <span className="w-5 shrink-0 text-right font-serif text-lead text-rubric">
                   {i + 1}
                 </span>
               ) : (
@@ -91,12 +89,12 @@ function GuidePage() {
       title={g.title}
       subtitle={g.summary}
     >
-      <div className="space-y-4 text-[1.05rem] leading-relaxed">
+      <div className="space-y-4 leading-relaxed">
         {g.blocks.map((b, i) => (
           <Block key={i} b={b} />
         ))}
       </div>
-      <p className="mt-10 text-[0.92rem] text-muted-foreground">
+      <p className="mt-10 text-small text-muted-foreground">
         {t(
           "CCC: Catechism of the Catholic Church. can.: Code of Canon Law. For your own situation, ask a priest.",
           "CCC: Katesismo ng Simbahang Katolika. can.: Kodigo ng Batas Kanoniko. Para sa sarili mong kalagayan, magtanong sa pari.",

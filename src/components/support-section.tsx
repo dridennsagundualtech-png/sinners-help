@@ -42,7 +42,7 @@ export function SupportSection({ heading = true }: { heading?: boolean }) {
   return (
     <section className="space-y-5">
       {heading && (
-        <h2 className="pt-4 font-serif text-[1.5rem] font-semibold leading-tight">{c.giveTitle}</h2>
+        <h2 className="pt-4 font-serif text-heading font-semibold leading-tight">{c.giveTitle}</h2>
       )}
       {c.giveText.map((p) => (
         <p key={p}>{p}</p>

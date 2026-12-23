@@ -9,10 +9,11 @@ import {
   useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { BottomNav, Toaster, NowReading } from "@/components/app-ui";
 import { useSettings } from "@/lib/settings";
 import { getToday } from "@/lib/today";
+import { useToday } from "@/lib/now";
 import { useReminder } from "@/lib/reminder";
 import { startNative } from "@/lib/native";
 
@@ -72,18 +73,20 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const { settings } = useSettings();
   const navigate = useNavigate();
+  const today = useToday();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const h = document.documentElement;
     h.classList.toggle("dark", settings.theme === "dark");
     h.style.fontSize = `${settings.textScale * 100}%`;
+    h.style.setProperty("--text-scale", String(settings.textScale));
     h.lang = LANG === "tl" ? "fil" : "en";
   }, [settings.theme, settings.textScale]);
 
-  useEffect(() => {
-    document.documentElement.dataset["lit"] = getToday(new Date(), settings.calendar).color;
+  useLayoutEffect(() => {
+    document.documentElement.dataset["lit"] = getToday(today, settings.calendar).color;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(settings.calendar)]);
+  }, [today, JSON.stringify(settings.calendar)]);
   useEffect(() => {
     void startNative((to) => void navigate({ to }));
   }, [navigate]);

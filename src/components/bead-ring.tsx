@@ -1,3 +1,5 @@
+import { t } from "@/lib/lang";
+
 /** SVG rosary: crucifix + 4 pendant beads + medal + 55-bead loop. See lib/steps.ts for indexes. */
 const CX = 150,
   CY = 132,
@@ -31,7 +33,11 @@ export function BeadRing({ current, className = "" }: { current: number; classNa
       viewBox="0 0 300 384"
       className={className}
       role="img"
-      aria-label={current >= 0 ? `Bead ${current + 1} of 60` : "Rosary"}
+      aria-label={
+        current >= 0
+          ? t(`Bead ${current + 1} of 60`, `Butil ${current + 1} sa 60`)
+          : t("Rosary beads", "Mga butil ng rosaryo")
+      }
     >
       <circle cx={CX} cy={CY} r={R} fill="none" className="stroke-bead" strokeWidth={1.25} />
       <line x1={CX} y1={JUNCTION} x2={CX} y2={338} className="stroke-bead" strokeWidth={1.25} />

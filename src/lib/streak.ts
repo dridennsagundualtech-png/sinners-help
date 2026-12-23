@@ -5,6 +5,7 @@
  */
 import { t } from "./lang";
 import { dateKey } from "./liturgy";
+import { useToday } from "./now";
 import { readLocal, writeLocal, useLocal } from "./storage";
 import { DEFAULT_SETTINGS, SETTINGS_KEY, type Settings } from "./settings";
 import type { PracticeId } from "@/data/practices";
@@ -117,10 +118,11 @@ export function encouragement(streak: number, prayedToday: boolean): string {
 export function useStreak() {
   const [days] = useLocal<string[]>(STREAK_KEY, []);
   const [path] = useLocal<Record<string, PathItem[]>>(PATH_KEY, {});
-  const today = dateKey(new Date());
+  const now = useToday();
+  const today = dateKey(now);
   return {
     days,
-    streak: computeStreak(days),
+    streak: computeStreak(days, now),
     best: bestStreak(days),
     prayedToday: days.includes(today),
     todayItems: path[today] ?? [],

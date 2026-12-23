@@ -6,10 +6,11 @@ import { NIGHT_EXAM } from "@/data/practices";
 import { P } from "@/data/prayers";
 import { getToday } from "@/lib/today";
 import { dateKey } from "@/lib/liturgy";
-import { useLocal } from "@/lib/storage";
+import { useToday } from "@/lib/now";
+import { resolutionFor, useResolution } from "@/lib/resolution";
 import { markPath, useStreak } from "@/lib/streak";
 import { useSettings } from "@/lib/settings";
-import { toast } from "@/lib/share";
+import { toast } from "@/lib/toast";
 import { t as l } from "@/lib/lang";
 
 export const Route = createFileRoute("/prayers/examen")({
@@ -18,16 +19,21 @@ export const Route = createFileRoute("/prayers/examen")({
 
 function ExamenPage() {
   const { settings } = useSettings();
-  const t = getToday(new Date(), settings.calendar);
+  const today = useToday();
+  const todayKey = dateKey(today);
+  const t = getToday(today, settings.calendar);
   const gospel = t.mass.readings.find((r) => r.kind === "gospel")?.options[0]?.citation;
   const { todayItems } = useStreak();
-  const [resolution, setResolution] = useLocal<{ date: string; text: string } | null>(
-    "sc.resolution",
-    null,
-  );
-  const [draft, setDraft] = useState(
-    resolution?.date === dateKey(new Date()) ? resolution.text : "",
-  );
+  const [resolution, setResolution] = useResolution();
+  // Kept while this page is open: typing tomorrow's resolution replaces it.
+  const [before] = useState(() => resolutionFor(resolution, today));
+  const lastNight = before && before.date !== todayKey ? before : null;
+  const [draft, setDraft] = useState(resolution?.date === todayKey ? resolution.text : "");
+  const write = (text: string) => {
+    setDraft(text);
+    if (text.trim()) setResolution({ date: todayKey, text: text.trim() });
+    else if (draft.trim()) setResolution(lastNight);
+  };
   const done = todayItems.includes("exam");
 
   return (
@@ -63,6 +69,16 @@ function ExamenPage() {
               <span>{q}</span>
             </li>
           ))}
+          {lastNight && (
+            <li className="flex gap-3">
+              <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-rubric" />
+              <span>
+                {l("You resolved:", "Ang iyong pasya:")}{" "}
+                <span className="font-semibold">{lastNight.text}</span>{" "}
+                {l("How did it go?", "Kumusta ito ngayon?")}
+              </span>
+            </li>
+          )}
           {gospel && (
             <li className="flex gap-3">
               <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-rubric" />
@@ -80,7 +96,7 @@ function ExamenPage() {
             </li>
           )}
         </ul>
-        <p className="mt-3 text-[0.95rem] text-muted-foreground">
+        <p className="mt-3 text-small text-muted-foreground">
           {l(
             "For a full examination before Confession, use",
             "Para sa buong pagsusuri bago mangumpisal, gamitin ang",
@@ -97,7 +113,7 @@ function ExamenPage() {
       <Section title={l("5. One resolution for tomorrow", "5. Isang pasya para bukas")}>
         <textarea
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => write(e.target.value)}
           rows={2}
           placeholder={l(
             "For example: be patient with my brother at breakfast",
@@ -106,22 +122,23 @@ function ExamenPage() {
           className="w-full rounded-xl border border-input bg-card p-3"
           aria-label={l("Resolution for tomorrow", "Pasya para bukas")}
         />
-        <p className="mt-1 text-[0.92rem] text-muted-foreground">
+        <p className="mt-1 text-small text-muted-foreground">
           {l(
-            "It will be on your Today screen tomorrow.",
-            "Makikita ito sa iyong Ngayon na screen bukas.",
+            "Kept as you type. It will be on your Today screen tomorrow.",
+            "Natatabi habang nagsusulat ka. Makikita ito sa iyong Ngayon na screen bukas.",
           )}
         </p>
       </Section>
       <Btn
         className="mt-8 w-full"
+        disabled={done}
         onClick={() => {
-          if (draft.trim()) setResolution({ date: dateKey(new Date()), text: draft.trim() });
           markPath("exam");
           toast(l("Good night. Go in peace.", "Magandang gabi. Humayo nang mapayapa."));
         }}
       >
-        <Check className="size-5" aria-hidden /> {done ? l("Save", "I-save") : "Amen"}
+        <Check className="size-5" aria-hidden />{" "}
+        {done ? l("Prayed today", "Nadasal na ngayon") : "Amen"}
       </Btn>
     </Page>
   );

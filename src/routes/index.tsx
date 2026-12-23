@@ -8,6 +8,8 @@ import { encouragement, lastWeek, togglePath, useStreak } from "@/lib/streak";
 import { useSettings } from "@/lib/settings";
 import { usePassage } from "@/data/bible";
 import { practiceById } from "@/data/practices";
+import { useToday } from "@/lib/now";
+import { resolutionFor, useResolution } from "@/lib/resolution";
 import { useLocal } from "@/lib/storage";
 import { isNative, scheduleReminders } from "@/lib/native";
 import type { PassageSpan } from "@/data/bible";
@@ -36,8 +38,9 @@ function verseSpan(key: string): PassageSpan {
 function TodayPage() {
   const hydrated = useHydrated();
   const { settings } = useSettings();
+  const today = useToday();
   if (!hydrated) return <Page title="">{null}</Page>;
-  const t = getToday(new Date(), settings.calendar);
+  const t = getToday(today, settings.calendar);
   return (
     <Page
       ribbon
@@ -61,7 +64,7 @@ function TodayPage() {
       {t.notes.length > 0 && (
         <ul className="-mt-2 mb-2 space-y-1">
           {t.notes.map((n) => (
-            <li key={n} className="font-serif text-[1.1rem] italic text-rubric">
+            <li key={n} className="font-serif text-lead italic text-rubric">
               {n}
             </li>
           ))}
@@ -87,11 +90,11 @@ function VerseOfTheDay({ t }: { t: T }) {
   return (
     <section className="card-surface mt-6 p-5">
       <h2 className="rubric">{tr("Verse of the day", "Talata ng araw")}</h2>
-      <blockquote className="mt-2 font-serif text-[1.55rem] leading-snug">
+      <blockquote className="mt-2 font-serif text-heading leading-snug">
         “<Words text={text} rid="verse" />”
       </blockquote>
       <p className="mt-2 font-semibold text-primary">{t.verse.ref}</p>
-      <p className="mt-4 border-t pt-3 text-[1rem]">
+      <p className="mt-4 border-t pt-3">
         <span className="font-semibold">{tr("Living it today: ", "Isabuhay ngayon: ")}</span>
         {t.verse.apply}
       </p>
@@ -125,7 +128,7 @@ function TodayMass({ t }: { t: T }) {
     <Section title={tr("Today's Mass", "Ang Misa ngayon")}>
       <p>{t.mass.about}</p>
       {t.mass.memorials.length > 0 && (
-        <ul className="mt-3 space-y-1 text-[0.98rem] text-muted-foreground">
+        <ul className="mt-3 space-y-1 text-small text-muted-foreground">
           {t.mass.memorials
             .filter((m) => m.name !== t.mass.title)
             .map((m) => (
@@ -141,11 +144,11 @@ function TodayMass({ t }: { t: T }) {
           {t.mass.readings
             .filter((r) => r.kind !== "sequence")
             .map((r, i) => (
-              <div key={i} className="flex justify-between gap-4 py-2.5">
-                <dt className="shrink-0 text-muted-foreground">
+              <div key={i} className="flex flex-wrap justify-between gap-x-4 py-2.5">
+                <dt className="text-muted-foreground">
                   {r.kind === "psalm" ? tr("Psalm", "Salmo") : r.label}
                 </dt>
-                <dd className="text-right font-medium">{r.options[0]?.citation}</dd>
+                <dd className="ml-auto text-right font-medium">{r.options[0]?.citation}</dd>
               </div>
             ))}
         </dl>
@@ -176,10 +179,10 @@ function TodayRosary({ t }: { t: T }) {
       <ol className="mt-3 space-y-1.5">
         {t.mysteries.mysteries.map((m, i) => (
           <li key={m.title} className="flex gap-3">
-            <span className="w-5 shrink-0 text-right font-serif text-[1.1rem] text-rubric">
+            <span className="w-5 shrink-0 text-right font-serif text-lead text-rubric">
               {i + 1}
             </span>
-            <span className="font-serif text-[1.18rem] leading-snug">{m.title}</span>
+            <span className="font-serif text-lead leading-snug">{m.title}</span>
           </li>
         ))}
       </ol>
@@ -190,8 +193,10 @@ function TodayRosary({ t }: { t: T }) {
 function PlanOfLife() {
   const { settings } = useSettings();
   const { streak, days, prayedToday, todayItems } = useStreak();
-  const week = lastWeek(days);
-  const [resolution] = useLocal<{ date: string; text: string } | null>("sc.resolution", null);
+  const today = useToday();
+  const week = lastWeek(days, today);
+  const [saved] = useResolution();
+  const resolution = resolutionFor(saved, today);
   return (
     <Section
       title={tr("Plan of life", "Plano ng buhay")}
@@ -244,8 +249,8 @@ function PlanOfLife() {
           );
         })}
       </ul>
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <p className="text-[0.98rem]">{encouragement(streak, prayedToday)}</p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <p className="min-w-0 flex-1 basis-40 text-small">{encouragement(streak, prayedToday)}</p>
         <ol
           className="flex shrink-0 gap-1.5"
           aria-label={tr(
@@ -274,7 +279,7 @@ function PlanText({ title, when, done }: { title: string; when: string; done: bo
       >
         {title}
       </span>
-      <span className="block text-[0.92rem] text-muted-foreground">{when}</span>
+      <span className="block text-small text-muted-foreground">{when}</span>
     </span>
   );
 }
@@ -288,13 +293,13 @@ function ReminderPrompt() {
       <BellRing className="mt-1 size-6 shrink-0 text-primary" aria-hidden />
       <div>
         <p className="font-semibold">{tr("A morning reminder?", "Paalala tuwing umaga?")}</p>
-        <p className="mt-1 text-[0.98rem] text-muted-foreground">
+        <p className="mt-1 text-small text-muted-foreground">
           {tr(
             "Each morning at 7:00: what today's Mass is about and the verse of the day. Change the time in Settings.",
             "Tuwing umaga nang 7:00: kung tungkol saan ang Misa ngayon at ang talata ng araw. Mababago ang oras sa Mga Setting.",
           )}
         </p>
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <Btn
             onClick={() => {
               update({ reminder: "07:00" });

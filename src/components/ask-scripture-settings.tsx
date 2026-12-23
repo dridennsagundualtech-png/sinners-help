@@ -50,7 +50,7 @@ function Progress({
         <div className="h-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
       </div>
       <div className="mt-2 flex items-center justify-between">
-        <span className="text-[0.95rem] text-muted-foreground">{label}</span>
+        <span className="text-small text-muted-foreground">{label}</span>
         {onCancel && (
           <Btn variant="ghost" onClick={onCancel} className="px-3">
             <X className="size-4" aria-hidden /> {cancelLabel}
@@ -67,7 +67,7 @@ function SmallAi() {
   return (
     <div className="rounded-xl border p-4">
       <p className="font-semibold">{t("Small AI", "Maliit na AI")}</p>
-      <p className="mt-1 text-[0.95rem] text-muted-foreground">
+      <p className="mt-1 text-small text-muted-foreground">
         {t(
           `${AI_MODEL.name}. Writes a few sentences from the verses on any phone. One-time download of about ${AI_MODEL.approxMB} MB.`,
           `${AI_MODEL.name}. Sumusulat ng ilang pangungusap mula sa mga talata sa kahit anong telepono. Isang beses na download, mga ${AI_MODEL.approxMB} MB.`,
@@ -83,7 +83,7 @@ function SmallAi() {
         />
       ) : status.kind === "ready" || status.kind === "loading" ? (
         <>
-          <p className="mt-2 text-[0.95rem]">{t("Downloaded ✓", "Na-download na ✓")}</p>
+          <p className="mt-2 text-small">{t("Downloaded ✓", "Na-download na ✓")}</p>
           <Btn variant="outline" className="mt-2" onClick={() => void deleteModel()}>
             <Trash2 className="size-5" aria-hidden />{" "}
             {t(`Remove (${AI_MODEL.approxMB} MB)`, `Alisin (${AI_MODEL.approxMB} MB)`)}
@@ -117,7 +117,7 @@ function LargerAi() {
   return (
     <div className="rounded-xl border p-4">
       <p className="font-semibold">{t("Larger AI", "Mas malaking AI")}</p>
-      <p className="mt-1 text-[0.95rem] text-muted-foreground">
+      <p className="mt-1 text-small text-muted-foreground">
         {t(
           `${NATIVE_MODEL.name}. Writes clearer reflections, for phones with 6 GB of memory or more. One-time download of about ${gbSize} GB (Wi-Fi recommended).`,
           `${NATIVE_MODEL.name}. Mas malinaw na pagninilay, para sa teleponong may 6 GB na memory o higit pa. Isang beses na download, mga ${gbSize} GB (mas mabuti sa Wi-Fi).`,
@@ -204,7 +204,7 @@ function LargerAi() {
 
       {status.kind === "ready" && (
         <>
-          <p className="mt-2 text-[0.95rem]">{t("Downloaded ✓", "Na-download na ✓")}</p>
+          <p className="mt-2 text-small">{t("Downloaded ✓", "Na-download na ✓")}</p>
           <Btn variant="outline" className="mt-2" onClick={() => void removeNativeAi()}>
             <Trash2 className="size-5" aria-hidden />{" "}
             {t(`Remove (${mb(status.bytes)} MB)`, `Alisin (${mb(status.bytes)} MB)`)}
@@ -264,7 +264,7 @@ export function AskScriptureSettings() {
       <p className="mb-2 mt-6 font-semibold">
         {t("Offline AI (optional)", "Offline AI (opsyonal)")}
       </p>
-      <p className="mb-3 text-[0.95rem] text-muted-foreground">
+      <p className="mb-3 text-small text-muted-foreground">
         {t(
           "Questions about the prepared situations are answered with checked notes and need no AI, unless you turn off prepared answers above. For other questions, an AI on this phone can write a short reflection from the verses. Nothing you type is sent anywhere.",
           "Ang mga tanong tungkol sa mga nakahandang sitwasyon ay sinasagot ng mga sinuring tala at hindi kailangan ng AI, maliban kung i-off mo ang mga nakahandang sagot sa itaas. Para sa ibang tanong, maaaring sumulat ng maikling pagninilay mula sa mga talata ang AI sa teleponong ito. Walang ipinapadala kahit saan ang anumang isinusulat mo.",

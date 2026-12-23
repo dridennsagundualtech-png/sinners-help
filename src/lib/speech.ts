@@ -18,7 +18,7 @@ import {
   type Settings,
   type VoiceId,
 } from "./settings";
-import { toast } from "./share";
+import { toast } from "./toast";
 import { isNative } from "./native";
 import { LANG, t, type Lang } from "./lang";
 import { chunkText, chunksFrom, offsetAt, setReadPos, setSeeker, type Chunk } from "./read-along";

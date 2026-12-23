@@ -86,15 +86,13 @@ function PrayersPage() {
           <List>
             {PRAYERS.filter((p) => p.listed && (p.group ?? "Other") === g).map((p) => (
               <Link key={p.id} to="/prayers/$id" params={{ id: p.id }} className="block">
-                <Row
-                  title={<span className="font-serif text-[1.2rem] font-medium">{p.title}</span>}
-                />
+                <Row title={<span className="font-serif text-lead font-medium">{p.title}</span>} />
               </Link>
             ))}
           </List>
         </Section>
       ))}
-      <p className="mt-8 flex items-center gap-2 text-[0.95rem] text-muted-foreground">
+      <p className="mt-8 flex items-center gap-2 text-small text-muted-foreground">
         <BookHeart className="size-5" aria-hidden />{" "}
         {t("The Rosary has its own tab below.", "May sariling tab sa ibaba ang Rosaryo.")}
       </p>

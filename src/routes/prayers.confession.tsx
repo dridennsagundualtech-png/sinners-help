@@ -51,7 +51,7 @@ function ConfessionPage() {
         <ol className="space-y-3">
           {CONFESSION_STEPS.map((s, i) => (
             <li key={s} className="flex gap-3">
-              <span className="w-5 shrink-0 text-right font-serif text-[1.2rem] text-rubric">
+              <span className="w-5 shrink-0 text-right font-serif text-lead text-rubric">
                 {i + 1}
               </span>
               <span>{s}</span>
@@ -67,7 +67,7 @@ function ConfessionPage() {
             "Dahan-dahang sagutin ang mga tanong. Lagyan ng tsek ang gusto mong tandaang ikumpisal. Sa teleponong ito lamang naitatabi ang mga tsek.",
           )}
         </p>
-        <div className="sticky top-0 z-10 -mx-4 mt-3 flex items-center justify-between gap-3 border-b bg-background px-4 py-2">
+        <div className="sticky top-0 z-10 -mx-4 mt-3 flex flex-wrap items-center justify-between gap-x-3 border-b bg-background px-4 py-2">
           <p className="font-medium">
             {count === 0
               ? t("Nothing ticked", "Walang tsek")
@@ -85,7 +85,7 @@ function ConfessionPage() {
         <div className="mt-4 space-y-7">
           {EXAMINATION.map((sec) => (
             <div key={sec.title}>
-              <h3 className="font-serif text-[1.25rem] font-semibold leading-snug">{sec.title}</h3>
+              <h3 className="font-serif text-lead font-semibold leading-snug">{sec.title}</h3>
               <ul className="mt-2">
                 {sec.questions.map((q) => (
                   <li key={q.id}>

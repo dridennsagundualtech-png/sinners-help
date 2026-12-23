@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { dateKey } from "./liturgy";
 import { readLocal, writeLocal } from "./storage";
-import { toast } from "./share";
+import { toast } from "./toast";
 import { isNative } from "./native";
 import { t } from "./lang";
 

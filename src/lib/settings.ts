@@ -1,7 +1,7 @@
 import { useLocal } from "./storage";
 import { DEFAULT_PLAN, type PracticeId } from "@/data/practices";
 import { DEFAULT_CALENDAR, type CalendarOptions } from "./calendar";
-import type { Lang } from "./lang";
+import { t, type Lang } from "./lang";
 
 /** Read-aloud voice for English: bundled neural voices, or the phone's own. */
 export type VoiceId = "grace" | "gabriel" | "alan" | "phone";
@@ -25,6 +25,12 @@ export interface Settings {
 }
 
 export const TEXT_SCALES = [1, 1.15, 1.3, 1.5, 1.75];
+const TEXT_SIZES = t(
+  ["Normal", "Large", "Larger", "Extra large", "Huge"],
+  ["Karaniwan", "Malaki", "Mas malaki", "Napakalaki", "Pinakamalaki"],
+);
+export const textSizeName = (scale: number) =>
+  TEXT_SIZES[Math.max(0, TEXT_SCALES.indexOf(scale))] ?? "";
 export const DEFAULT_SETTINGS: Settings = {
   lang: "en",
   voice: "grace",

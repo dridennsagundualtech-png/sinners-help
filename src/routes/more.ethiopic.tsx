@@ -44,7 +44,7 @@ function EthiopicPage() {
 
 function ExtraBadge() {
   return (
-    <span className="ml-2 inline-block rounded-full border border-rubric px-2 py-0.5 align-middle font-sans text-[0.75rem] font-semibold uppercase tracking-wide text-rubric">
+    <span className="ml-2 inline-block rounded-full border border-rubric px-2 py-0.5 align-middle font-sans text-tab font-semibold uppercase tracking-wide text-rubric">
       {t("Extra-canonical", "Labas sa kanon")}
     </span>
   );
@@ -66,10 +66,10 @@ function Library({ index }: { index: EthiopicIndex | null | undefined }) {
             className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left"
           >
             <span className="min-w-0">
-              <span className="font-serif text-[1.2rem] font-medium">{b.name}</span>
+              <span className="font-serif text-lead font-medium">{b.name}</span>
               {b.group === "extra" && <ExtraBadge />}
               {b.note && (
-                <span className="mt-0.5 block text-[0.9rem] text-muted-foreground">{b.note}</span>
+                <span className="mt-0.5 block text-small text-muted-foreground">{b.note}</span>
               )}
             </span>
             <ChevronDown
@@ -93,7 +93,7 @@ function Library({ index }: { index: EthiopicIndex | null | undefined }) {
       title={t("Ethiopian canon", "Kanon ng Etiopia")}
       subtitle={ETHIOPIC_NAME}
     >
-      <section className="card-surface p-5 text-[1rem] leading-relaxed">
+      <section className="card-surface p-5 leading-relaxed">
         <p>
           {t(
             "The Ethiopian Orthodox Tewahedo Church reads a larger Bible than the Catholic Church. This is a reference library of the books that have a free English text. It is for study only: it is never used for the Mass readings, the Rosary, Bible search or Ask Scripture.",
@@ -124,7 +124,7 @@ function Library({ index }: { index: EthiopicIndex | null | undefined }) {
           </Section>
 
           <Section title={t("Shared with the Catholic Bible", "Kapareho ng Bibliyang Katoliko")}>
-            <p className="mb-3 text-[0.95rem] text-muted-foreground">
+            <p className="mb-3 text-small text-muted-foreground">
               {t(
                 "The Old Testament, from the Greek Septuagint (Brenton). Wording and numbering can differ from your Catholic Bible.",
                 "Ang Lumang Tipan, mula sa Griyegong Septuagint (Brenton). Maaaring iba ang pananalita at bilang kaysa sa iyong Bibliyang Katoliko.",
@@ -150,7 +150,7 @@ function Library({ index }: { index: EthiopicIndex | null | undefined }) {
 
           {index.unavailable.length > 0 && (
             <Section title={t("Not included", "Hindi kasama")}>
-              <p className="mb-3 text-[0.95rem] text-muted-foreground">
+              <p className="mb-3 text-small text-muted-foreground">
                 {t(
                   "These books belong to the Ethiopian canon, but no English text could be included that is free to share.",
                   "Bahagi ng kanon ng Etiopia ang mga aklat na ito, ngunit walang tekstong Ingles na malayang maibabahagi.",
@@ -160,7 +160,7 @@ function Library({ index }: { index: EthiopicIndex | null | undefined }) {
                 {index.unavailable.map((u) => (
                   <li key={u.name} className="px-4 py-3">
                     <span className="font-medium">{u.name}</span>
-                    <span className="block text-[0.9rem] text-muted-foreground">
+                    <span className="block text-small text-muted-foreground">
                       {u.group === "broader"
                         ? t("Broader canon", "Mas malawak na kanon")
                         : t("Extra-canonical", "Labas sa kanon")}
@@ -174,7 +174,7 @@ function Library({ index }: { index: EthiopicIndex | null | undefined }) {
           )}
 
           <Section title={t("Sources", "Mga pinagmulan")}>
-            <ul className="space-y-2 text-[0.95rem] text-muted-foreground">
+            <ul className="space-y-2 text-small text-muted-foreground">
               {[...new Set(index.books.map((b) => b.source))]
                 .map((k) => index.sources[k] ?? k)
                 .map((s) => (
@@ -190,7 +190,7 @@ function Library({ index }: { index: EthiopicIndex | null | undefined }) {
 
 function ChapterGrid({ book, current }: { book: EthiopicBook; current?: number }) {
   return (
-    <div className="grid grid-cols-6 gap-2 pb-4">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(max(2.7rem,44px),1fr))] gap-2 pb-4">
       {Array.from({ length: book.chapters }, (_, i) => i + 1).map((c) => (
         <Link
           key={c}
@@ -231,13 +231,13 @@ function Reader({ index, book, ch }: { index: EthiopicIndex; book: EthiopicBook;
               <ExtraBadge />
             </span>
           )}
-          <span className="block text-[0.92rem]">
+          <span className="block text-small">
             {ETHIOPIC_NAME}
             {" · "}
             {index.sources[book.source] ?? book.source}
           </span>
           {book.id === "PSA" && hebrewPsalm(ch) !== String(ch) && (
-            <span className="block text-[0.92rem]">
+            <span className="block text-small">
               {t(
                 `Greek numbering · Psalm ${hebrewPsalm(ch)} in the app's Holy Bible`,
                 `Griyegong bilang · Salmo ${hebrewPsalm(ch)} sa Banal na Bibliya ng app`,
@@ -286,7 +286,7 @@ function Reader({ index, book, ch }: { index: EthiopicIndex; book: EthiopicBook;
         </div>
       )}
 
-      <div className="mt-10 flex justify-between gap-3">
+      <div className="mt-10 flex flex-wrap justify-between gap-3">
         {prev ? (
           <Link to="/more/ethiopic" search={prev} className={btnClass("outline", "px-4")}>
             <ChevronLeft className="size-5" aria-hidden /> {t("Previous", "Nakaraan")}
@@ -295,7 +295,7 @@ function Reader({ index, book, ch }: { index: EthiopicIndex; book: EthiopicBook;
           <span />
         )}
         {next && (
-          <Link to="/more/ethiopic" search={next} className={btnClass("outline", "px-4")}>
+          <Link to="/more/ethiopic" search={next} className={btnClass("outline", "ml-auto px-4")}>
             {t("Next", "Susunod")} <ChevronRight className="size-5" aria-hidden />
           </Link>
         )}

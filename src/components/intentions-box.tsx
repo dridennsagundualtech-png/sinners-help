@@ -31,7 +31,7 @@ export function IntentionsBox() {
       {open.length > 0 && (
         <ul className="mt-1 space-y-1">
           {open.slice(0, 5).map((i) => (
-            <li key={i.id} className="font-serif text-[1.15rem]">
+            <li key={i.id} className="font-serif text-lead">
               {i.text}
             </li>
           ))}

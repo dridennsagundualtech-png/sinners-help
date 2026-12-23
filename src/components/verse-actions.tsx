@@ -1,8 +1,9 @@
 import { Bookmark, Copy, NotebookPen, Share2, X } from "@/components/icons";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Btn } from "./app-ui";
 import { HL_BG, HL_COLORS, useBookmarks, useHighlights, useNotes } from "@/lib/bible-store";
 import { copyText, shareText } from "@/lib/share";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/lang";
 import { Words } from "./words";
 
@@ -12,7 +13,11 @@ function omit<T extends Record<string, unknown>>(o: T, k: string): T {
   return c;
 }
 
-/** Bottom sheet for a selected verse: 4 highlight colors, bookmark, note, copy, share. */
+/**
+ * Bottom sheet for a selected verse: 4 highlight colors, bookmark, note, copy, share.
+ * Give it `key={vkey}`: a note being typed belongs to its verse, and is saved there if the sheet
+ * closes or another verse is tapped before "Save note".
+ */
 export function VerseActions({
   vkey,
   label,
@@ -29,6 +34,40 @@ export function VerseActions({
   const [notes, setNotes] = useNotes();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
+  /** The note being typed, or null when the editor is closed. */
+  const typing = useRef<string | null>(null);
+  const before = useRef("");
+  const put = (text: string) => setNotes((n) => (text ? { ...n, [vkey]: text } : omit(n, vkey)));
+  /** Saves what is being typed; true when that kept a new or changed note. */
+  const saveTyped = useRef<() => boolean>(() => false);
+  saveTyped.current = () => {
+    const text = typing.current?.trim();
+    if (text === undefined || text === (notes[vkey] ?? "")) return false;
+    put(text);
+    return text !== "";
+  };
+  useEffect(() => {
+    // The phone may close the app while it is in the background.
+    const onHide = () => document.visibilityState === "hidden" && saveTyped.current();
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      if (saveTyped.current()) toast(t(`Note saved on ${label}`, `Na-save ang tala sa ${label}`));
+      typing.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const openEditor = () => {
+    typing.current = before.current = notes[vkey] ?? "";
+    setDraft(typing.current);
+    setEditing(true);
+  };
+  const closeEditor = (save: boolean) => {
+    if (save) saveTyped.current();
+    else if ((notes[vkey] ?? "") !== before.current) put(before.current);
+    typing.current = null;
+    setEditing(false);
+  };
   const quote = `“${text}” ${label}`;
   const marked = marks.includes(vkey);
 
@@ -49,7 +88,10 @@ export function VerseActions({
           <div className="pb-3">
             <textarea
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {
+                typing.current = e.target.value;
+                setDraft(e.target.value);
+              }}
               rows={3}
               autoFocus
               className="w-full rounded-xl border border-input bg-background p-3"
@@ -59,24 +101,18 @@ export function VerseActions({
               )}
               aria-label={t("Note", "Tala")}
             />
-            <div className="mt-2 flex gap-2">
-              <Btn
-                className="flex-1"
-                onClick={() => {
-                  setNotes((n) => (draft.trim() ? { ...n, [vkey]: draft.trim() } : omit(n, vkey)));
-                  setEditing(false);
-                }}
-              >
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Btn className="flex-1" onClick={() => closeEditor(true)}>
                 {t("Save note", "I-save ang tala")}
               </Btn>
-              <Btn variant="outline" onClick={() => setEditing(false)}>
+              <Btn variant="outline" onClick={() => closeEditor(false)}>
                 {t("Cancel", "Kanselahin")}
               </Btn>
             </div>
           </div>
         ) : (
           <>
-            <div className="flex items-center gap-3 py-2">
+            <div className="flex flex-wrap items-center gap-3 py-2">
               {HL_COLORS.map((c) => (
                 <button
                   key={c}
@@ -98,7 +134,7 @@ export function VerseActions({
               )}
             </div>
             {notes[vkey] && <p className="mb-2 rounded-lg bg-muted p-3">{notes[vkey]}</p>}
-            <div className="grid grid-cols-4 gap-2 pb-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(4.6rem,1fr))] gap-2 pb-3">
               <Action
                 label={marked ? t("Saved", "Naka-save") : t("Bookmark", "I-bookmark")}
                 onClick={() =>
@@ -107,13 +143,7 @@ export function VerseActions({
               >
                 <Bookmark className={`size-5 ${marked ? "fill-primary text-primary" : ""}`} />
               </Action>
-              <Action
-                label={t("Note", "Tala")}
-                onClick={() => {
-                  setDraft(notes[vkey] ?? "");
-                  setEditing(true);
-                }}
-              >
+              <Action label={t("Note", "Tala")} onClick={openEditor}>
                 <NotebookPen className="size-5" />
               </Action>
               <Action label={t("Copy", "Kopyahin")} onClick={() => copyText(quote)}>
@@ -143,7 +173,7 @@ function Action({
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-secondary text-sm font-medium"
+      className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-secondary py-1 text-sm font-medium"
     >
       {children}
       {label}

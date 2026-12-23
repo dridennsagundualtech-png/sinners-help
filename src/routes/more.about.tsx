@@ -45,26 +45,26 @@ function AboutPage() {
   const c = TL ? TL_TEXT : EN;
   return (
     <Page back={{ to: "/more", label: t("More", "Iba pa") }} title={t("About", "Tungkol")}>
-      <article className="space-y-5 text-[1.05rem] leading-relaxed">
-        <h2 className="font-serif text-[1.5rem] font-semibold leading-tight">{c.why}</h2>
+      <article className="space-y-5 leading-relaxed">
+        <h2 className="font-serif text-heading font-semibold leading-tight">{c.why}</h2>
 
         {c.story.map((p) => (
           <p key={p}>{p}</p>
         ))}
 
-        <h2 className="pt-4 font-serif text-[1.5rem] font-semibold leading-tight">{c.thanks}</h2>
+        <h2 className="pt-4 font-serif text-heading font-semibold leading-tight">{c.thanks}</h2>
         <p>{c.thanksText}</p>
 
         <SupportSection />
 
         <figure className="border-l-2 border-primary py-1 pl-4">
           <blockquote className="scripture italic">{c.verse}</blockquote>
-          <figcaption className="mt-1 text-[0.95rem] text-muted-foreground">{c.cite}</figcaption>
+          <figcaption className="mt-1 text-small text-muted-foreground">{c.cite}</figcaption>
         </figure>
 
-        <p className="pt-2 font-serif text-[1.2rem]">
+        <p className="pt-2 font-serif text-lead">
           DWS 12-12
-          <span className="block font-sans text-[0.95rem] text-muted-foreground">{c.role}</span>
+          <span className="block font-sans text-small text-muted-foreground">{c.role}</span>
         </p>
       </article>
     </Page>

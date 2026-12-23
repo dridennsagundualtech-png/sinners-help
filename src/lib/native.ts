@@ -11,6 +11,7 @@ import { getToday } from "./today";
 import { readLocal } from "./storage";
 import { DEFAULT_SETTINGS, SETTINGS_KEY, type Settings } from "./settings";
 import { dateKey } from "./liturgy";
+import { checkDay } from "./now";
 import { rankText, seasonName } from "./mass-day";
 import { t as tr } from "./lang";
 
@@ -148,6 +149,7 @@ export async function startNative(navigate: (to: string) => void) {
   }).catch(() => undefined);
   // Every return to the app tops up the widget days and the reminders.
   App.addListener("resume", () => {
+    checkDay();
     void updateWidget();
     void scheduleReminders();
   }).catch(() => undefined);

@@ -12,7 +12,10 @@
         var s = JSON.parse(localStorage.getItem("sc.settings") || "{}");
         var h = document.documentElement;
         if (s.theme === "dark") h.classList.add("dark");
-        if (s.textScale) h.style.fontSize = s.textScale * 100 + "%";
+        if (s.textScale) {
+          h.style.fontSize = s.textScale * 100 + "%";
+          h.style.setProperty("--text-scale", s.textScale);
+        }
       } catch (e) {}
     </script>
   </head>

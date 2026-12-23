@@ -14,6 +14,7 @@ import {
 import { speak, stopSpeaking, useSpeaking, useVoiceLoading } from "@/lib/speech";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { t, type Lang } from "@/lib/lang";
+import type { ToastMessage } from "@/lib/toast";
 import { Words } from "./words";
 
 const TABS = [
@@ -36,10 +37,10 @@ export function BottomNav() {
             <Link
               to={to}
               activeOptions={{ exact }}
-              className="group flex min-h-16 flex-col items-center justify-center gap-1 text-[0.8rem] font-medium text-muted-foreground data-[status=active]:text-foreground"
+              className="group flex min-h-(--nav-height) flex-col items-center justify-center gap-1 text-tab font-medium text-muted-foreground data-[status=active]:text-foreground"
             >
-              <span className="flex h-7 w-14 items-center justify-center rounded-full group-data-[status=active]:bg-secondary">
-                <Icon className="size-[22px] group-data-[status=active]:text-primary" aria-hidden />
+              <span className="flex h-7 w-14 max-w-full items-center justify-center rounded-full group-data-[status=active]:bg-secondary">
+                <Icon className="size-5.5 group-data-[status=active]:text-primary" aria-hidden />
               </span>
               {label}
             </Link>
@@ -50,24 +51,41 @@ export function BottomNav() {
   );
 }
 
+/** Shows the messages of lib/toast.ts, above the navigation or whatever bar is open. */
 export function Toaster() {
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<ToastMessage | null>(null);
   useEffect(() => {
-    let t: ReturnType<typeof setTimeout>;
-    const on = (e: Event) => {
-      setMsg((e as CustomEvent<string>).detail);
-      clearTimeout(t);
-      t = setTimeout(() => setMsg(null), 1800);
-    };
+    const on = (e: Event) => setMsg((e as CustomEvent<ToastMessage>).detail);
     window.addEventListener("sc-toast", on);
     return () => window.removeEventListener("sc-toast", on);
   }, []);
-  if (!msg) return null;
+  useEffect(() => {
+    if (!msg) return;
+    const timer = setTimeout(() => setMsg(null), msg.action ? 7000 : 3000);
+    return () => clearTimeout(timer);
+  }, [msg]);
   return (
-    <div role="status" className="fixed inset-x-0 bottom-24 z-50 flex justify-center px-4">
-      <div className="rounded-full bg-foreground px-5 py-2.5 text-background shadow-[0_8px_24px_-12px_rgb(0_0_0/0.6)]">
-        {msg}
-      </div>
+    <div
+      role="status"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(max(var(--above-nav),var(--bottom-bar))+12px)] z-50 flex justify-center px-4"
+    >
+      {msg && (
+        <div className="pointer-events-auto flex max-w-xl items-center gap-1 rounded-3xl bg-foreground px-5 text-background shadow-[0_8px_24px_-12px_rgb(0_0_0/0.6)]">
+          <span className="py-2.5">{msg.text}</span>
+          {msg.action && (
+            <button
+              type="button"
+              onClick={() => {
+                msg.action?.run();
+                setMsg(null);
+              }}
+              className="-mr-3 min-h-11 shrink-0 px-3 font-semibold underline underline-offset-4"
+            >
+              {msg.action.label}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -96,6 +114,7 @@ export function Page({
   back,
   action,
   ribbon = false,
+  compact = false,
   children,
 }: {
   title: ReactNode;
@@ -103,16 +122,18 @@ export function Page({
   back?: { to?: string | undefined; label: string };
   action?: ReactNode;
   ribbon?: boolean;
+  /** A smaller title, for a screen where the prayer matters more than its name. */
+  compact?: boolean;
   children: ReactNode;
 }) {
   return (
     <main className="pt-safe relative mx-auto max-w-xl px-4 pb-32">
       {ribbon && <div className="ribbon right-6" aria-hidden />}
-      <header className={`mb-6 ${back ? "pt-2" : "pt-8"}`}>
+      <header className={compact ? "mb-3 pt-2" : `mb-6 ${back ? "pt-2" : "pt-8"}`}>
         {back && <BackLink to={back.to} label={back.label} />}
-        <div className="flex items-start justify-between gap-3">
+        <div className={`flex justify-between gap-3 ${compact ? "items-center" : "items-start"}`}>
           <h1
-            className={`font-serif text-[2.1rem] font-semibold leading-[1.1] ${ribbon ? "pr-10" : ""}`}
+            className={`min-w-0 font-serif font-semibold leading-[1.1] ${compact ? "text-heading" : "text-page"} ${ribbon ? "pr-10" : ""}`}
           >
             {title}
           </h1>
@@ -138,8 +159,8 @@ export function Section({
 }) {
   return (
     <section className={`mt-9 ${className}`}>
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="font-serif text-[1.5rem] font-semibold leading-tight">{title}</h2>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className="font-serif text-heading font-semibold leading-tight">{title}</h2>
         {aside}
       </div>
       {children}
@@ -221,7 +242,7 @@ const BTN: Record<BtnVariant, string> = {
   quiet: "bg-secondary text-foreground",
 };
 const BASE =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition-transform active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-1.5 text-center font-semibold leading-snug transition-transform active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100";
 
 export function Btn({
   variant = "primary",
@@ -246,7 +267,7 @@ export function IconBtn({
       aria-label={label}
       title={label}
       {...props}
-      className={`inline-flex size-12 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary active:bg-secondary ${className}`}
+      className={`inline-flex size-12 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary active:bg-secondary disabled:opacity-40 ${className}`}
     >
       {children}
     </button>
@@ -274,7 +295,7 @@ export function ListenButton({
     <button
       type="button"
       onClick={() => (on ? stopSpeaking() : speak(id, text, undefined, lang))}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 font-semibold ${on ? "bg-primary text-primary-foreground" : "bg-secondary"} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-1 font-semibold leading-snug ${on ? "bg-primary text-primary-foreground" : "bg-secondary"} ${className}`}
       aria-pressed={on}
     >
       {on && loading !== null ? (
@@ -316,7 +337,7 @@ export function NowReading() {
   const loading = useVoiceLoading(speaking ?? undefined);
   if (!speaking || !/^(bible|mass)-/.test(speaking)) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+max(env(safe-area-inset-bottom),var(--safe-area-inset-bottom,0px)))] z-40 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(var(--above-nav),var(--bottom-bar))+12px)] z-40 flex justify-center px-4">
       <button
         type="button"
         onClick={stopSpeaking}
@@ -359,9 +380,9 @@ export function Row({
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-[1.05rem] font-semibold leading-snug">{title}</span>
+        <span className="block font-semibold leading-snug">{title}</span>
         {detail && (
-          <span className="mt-0.5 block text-[0.95rem] leading-snug text-muted-foreground">
+          <span className="mt-0.5 block text-small leading-snug text-muted-foreground">
             {detail}
           </span>
         )}
@@ -390,7 +411,7 @@ export function Switch({
     <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 px-4 py-3">
       <span>
         <span className="block font-medium">{label}</span>
-        {detail && <span className="block text-[0.95rem] text-muted-foreground">{detail}</span>}
+        {detail && <span className="block text-small text-muted-foreground">{detail}</span>}
       </span>
       <input
         type="checkbox"

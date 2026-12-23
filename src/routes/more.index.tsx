@@ -12,6 +12,7 @@ import { List, Page, Row, Section } from "@/components/app-ui";
 import { ETHIOPIC_NAME, useEthiopicShown } from "@/data/ethiopic";
 import { PLANS } from "@/data/plans";
 import { usePlanProgress } from "@/lib/plans-store";
+import { useToday } from "@/lib/now";
 import { lastWeek, useStreak } from "@/lib/streak";
 import { LOCALE, t } from "@/lib/lang";
 
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/more/")({
 function MorePage() {
   const { streak, days, best } = useStreak();
   const [progress] = usePlanProgress();
-  const week = lastWeek(days);
+  const week = lastWeek(days, useToday());
   const [ethiopic, setEthiopic] = useEthiopicShown();
 
   return (
@@ -30,7 +31,7 @@ function MorePage() {
       <section className="card-surface p-5">
         {days.length === 0 ? (
           <>
-            <h2 className="font-serif text-[1.5rem] font-semibold">
+            <h2 className="font-serif text-heading font-semibold">
               {t("Days of prayer", "Mga araw ng pananalangin")}
             </h2>
             <p className="mt-1 text-muted-foreground">
@@ -42,7 +43,7 @@ function MorePage() {
           </>
         ) : (
           <>
-            <p className="font-serif text-[2.4rem] font-semibold leading-none">{streak}</p>
+            <p className="font-serif text-page font-semibold leading-none">{streak}</p>
             <p className="mt-1 text-muted-foreground">
               {t(
                 `day${streak === 1 ? "" : "s"} of prayer in a row · best ${best} · ${days.length} in all`,
@@ -60,7 +61,7 @@ function MorePage() {
               <span
                 className={`size-7 rounded-full ${d.prayed ? "bg-primary" : "bg-secondary"} ${d.today ? "ring-2 ring-primary ring-offset-2 ring-offset-card" : ""}`}
               />
-              <span className="text-[0.8rem] text-muted-foreground">
+              <span className="text-tab text-muted-foreground">
                 {d.date.toLocaleDateString(LOCALE, { weekday: "narrow" })}
               </span>
             </li>
@@ -82,7 +83,7 @@ function MorePage() {
               >
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="font-semibold">{p.name}</span>
-                  <span className="text-[0.95rem] text-muted-foreground">
+                  <span className="text-small text-muted-foreground">
                     {done > 0
                       ? t(
                           `Day ${Math.min(done + 1, p.days.length)} of ${p.days.length}`,
@@ -107,7 +108,7 @@ function MorePage() {
             type="button"
             onClick={() => setEthiopic(!ethiopic)}
             aria-expanded={ethiopic}
-            className="min-h-10 px-2 text-[0.95rem] font-semibold text-primary"
+            className="min-h-10 px-2 text-small font-semibold text-primary"
           >
             {ethiopic ? t("Hide", "Itago") : t("Show", "Ipakita")}
           </button>
@@ -127,7 +128,7 @@ function MorePage() {
             </Link>
           </List>
         ) : (
-          <p className="text-[0.95rem] text-muted-foreground">
+          <p className="text-small text-muted-foreground">
             {t(
               "The Ethiopian canon reference is hidden.",
               "Nakatago ang sanggunian ng kanon ng Etiopia.",
@@ -193,7 +194,7 @@ function MorePage() {
           />
         </Link>
       </List>
-      <p className="mt-8 text-center text-[0.9rem] text-muted-foreground">
+      <p className="mt-8 text-center text-small text-muted-foreground">
         {t(
           "Sinner's Help works without internet. Scripture: Douay-Rheims and Catholic Public Domain Version, both public domain.",
           "Gumagana ang Sinner's Help kahit walang internet. Kasulatan: Douay-Rheims at Catholic Public Domain Version, kapwa nasa pampublikong domain.",

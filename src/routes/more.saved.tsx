@@ -28,7 +28,7 @@ function Item({
     <li className="flex items-start gap-2 py-3">
       <Link to="/bible" search={{ book, ch, v }} className="min-w-0 flex-1">
         <p className="font-semibold text-primary">{refLabel(k)}</p>
-        <p className={`font-serif text-[1.15rem] leading-snug ${bg ?? ""}`}>{text ?? "…"}</p>
+        <p className={`font-serif text-lead leading-snug ${bg ?? ""}`}>{text ?? "…"}</p>
         {extra && <p className="mt-2 rounded-lg bg-secondary p-3">{extra}</p>}
       </Link>
       <IconBtn label={t(`Remove ${refLabel(k)}`, `Alisin ang ${refLabel(k)}`)} onClick={onDelete}>
@@ -114,8 +114,8 @@ function SavedCounsel() {
           {saved.map((h) => (
             <li key={h.id}>
               <Link to="/counsel" search={{ id: h.id }} className="block py-3">
-                <p className="font-serif text-[1.15rem] leading-snug">“{h.question}”</p>
-                <p className="text-[0.9rem] text-muted-foreground">
+                <p className="font-serif text-lead leading-snug">“{h.question}”</p>
+                <p className="text-small text-muted-foreground">
                   {new Date(h.at).toLocaleDateString(LOCALE, { dateStyle: "medium" })} ·{" "}
                   {h.passages.length} {t(h.passages.length === 1 ? "passage" : "passages", "sipi")}
                 </p>

@@ -1,9 +1,6 @@
-export function toast(message: string) {
-  window.dispatchEvent(new CustomEvent("sc-toast", { detail: message }));
-}
-
 import { shareNative } from "./native";
 import { t } from "./lang";
+import { toast } from "./toast";
 
 export async function copyText(text: string) {
   try {
