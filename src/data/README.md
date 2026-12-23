@@ -65,6 +65,8 @@ Other keys with a rule attached:
 | `sc.chaplet`    | The step reached (a number), with `sc.chapletBegun` `{ day, at }` beside it for the same rule                                                                                               |
 | `sc.resolution` | `{ date, text }`: made at the night examination, shown on Today that evening and the next day only (`resolution.ts`)                                                                        |
 
+`sc.bible.last` is `{ book, ch, v? }`: `v` is the verse at the top of the screen when the chapter was left.
+
 Existing keys are unchanged: `sc.settings`, `sc.translation`, `sc.highlights`, `sc.bookmarks`, `sc.notes`, `sc.bible.last`,
 `sc.rosary`, `sc.chaplet`, `sc.confession`, `sc.path`, `sc.prayedDays`, `sc.plans`, `sc.intentions`, `sc.resolution`, and others.
 

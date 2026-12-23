@@ -1,7 +1,7 @@
 import { Download, Trash2, X } from "@/components/icons";
 import { useEffect } from "react";
-import { Btn, List, Section, Switch } from "@/components/app-ui";
-import { clearCounsel, useCounselHistory, useCounselPrefs } from "@/lib/counsel/history";
+import { Btn, ConfirmBtn, List, Section, Switch } from "@/components/app-ui";
+import { COUNSEL_KEY, useCounselHistory, useCounselPrefs } from "@/lib/counsel/history";
 import {
   AI_MODEL,
   aiSupported,
@@ -19,6 +19,7 @@ import {
   setNativeAiEnabled,
   useNativeAi,
 } from "@/lib/counsel/native-ai";
+import { deleteWithUndo } from "@/lib/undo";
 import { t } from "@/lib/lang";
 
 const mb = (n: number) => Math.round(n / (1024 * 1024));
@@ -84,10 +85,18 @@ function SmallAi() {
       ) : status.kind === "ready" || status.kind === "loading" ? (
         <>
           <p className="mt-2 text-small">{t("Downloaded ✓", "Na-download na ✓")}</p>
-          <Btn variant="outline" className="mt-2" onClick={() => void deleteModel()}>
+          <ConfirmBtn
+            className="mt-2"
+            ask={t(
+              "Remove the small AI? Using it again would need the whole download.",
+              "Alisin ang maliit na AI? Kakailanganin ang buong download para magamit itong muli.",
+            )}
+            yes={t("Remove it", "Alisin")}
+            onConfirm={() => void deleteModel()}
+          >
             <Trash2 className="size-5" aria-hidden />{" "}
             {t(`Remove (${AI_MODEL.approxMB} MB)`, `Alisin (${AI_MODEL.approxMB} MB)`)}
-          </Btn>
+          </ConfirmBtn>
         </>
       ) : (
         <>
@@ -205,10 +214,18 @@ function LargerAi() {
       {status.kind === "ready" && (
         <>
           <p className="mt-2 text-small">{t("Downloaded ✓", "Na-download na ✓")}</p>
-          <Btn variant="outline" className="mt-2" onClick={() => void removeNativeAi()}>
+          <ConfirmBtn
+            className="mt-2"
+            ask={t(
+              "Remove the larger AI? Using it again would need the whole download.",
+              "Alisin ang mas malaking AI? Kakailanganin ang buong download para magamit itong muli.",
+            )}
+            yes={t("Remove it", "Alisin")}
+            onConfirm={() => void removeNativeAi()}
+          >
             <Trash2 className="size-5" aria-hidden />{" "}
             {t(`Remove (${mb(status.bytes)} MB)`, `Alisin (${mb(status.bytes)} MB)`)}
-          </Btn>
+          </ConfirmBtn>
         </>
       )}
     </div>
@@ -219,6 +236,15 @@ function LargerAi() {
 export function AskScriptureSettings() {
   const [prefs, setPrefs] = useCounselPrefs();
   const [history] = useCounselHistory();
+  const forget = (keepSaved: boolean, onUndo?: () => void) => {
+    const saved = new Set(history.filter((h) => h.saved).map((h) => h.id));
+    deleteWithUndo(
+      COUNSEL_KEY,
+      (id) => !keepSaved || !saved.has(id),
+      t("Questions deleted", "Nabura ang mga tanong"),
+      onUndo,
+    );
+  };
   useEffect(() => {
     void checkModel();
   }, []);
@@ -235,7 +261,7 @@ export function AskScriptureSettings() {
           checked={prefs.keep}
           onChange={(v) => {
             setPrefs({ keep: v });
-            if (!v) clearCounsel(true);
+            if (!v) forget(true, () => setPrefs({ keep: true }));
           }}
         />
         <Switch
@@ -255,7 +281,7 @@ export function AskScriptureSettings() {
         />
       </List>
       {history.length > 0 && (
-        <Btn variant="outline" className="mt-3" onClick={() => clearCounsel(false)}>
+        <Btn variant="outline" className="mt-3" onClick={() => forget(false)}>
           <Trash2 className="size-5" aria-hidden />{" "}
           {t("Delete all questions", "Burahin lahat ng tanong")}
         </Btn>

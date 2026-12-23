@@ -69,17 +69,3 @@ export function putCounsel(entry: CounselEntry) {
     next.filter((e) => e.saved || recent.includes(e)),
   );
 }
-
-export function deleteCounsel(id: string) {
-  writeLocal(
-    COUNSEL_KEY,
-    readLocal<CounselEntry[]>(COUNSEL_KEY, []).filter((e) => e.id !== id),
-  );
-}
-
-export function clearCounsel(keepSaved: boolean) {
-  writeLocal(
-    COUNSEL_KEY,
-    keepSaved ? readLocal<CounselEntry[]>(COUNSEL_KEY, []).filter((e) => e.saved) : [],
-  );
-}

@@ -16,6 +16,7 @@ import { getToday } from "@/lib/today";
 import { useToday } from "@/lib/now";
 import { useReminder } from "@/lib/reminder";
 import { startNative } from "@/lib/native";
+import { closeTopLayer } from "@/lib/back";
 
 function NotFoundComponent() {
   return (
@@ -91,6 +92,11 @@ function RootComponent() {
     void startNative((to) => void navigate({ to }));
   }, [navigate]);
   useReminder(settings.reminder, settings.reminderFor);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeTopLayer();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

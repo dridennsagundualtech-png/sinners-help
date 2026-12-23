@@ -13,4 +13,4 @@ export const useHighlights = () => useLocal<Record<string, HlColor>>("sc.highlig
 export const useBookmarks = () => useLocal<string[]>("sc.bookmarks", []);
 export const useNotes = () => useLocal<Record<string, string>>("sc.notes", {});
 export const useLastRead = () =>
-  useLocal<{ book: string; ch: number } | null>("sc.bible.last", null);
+  useLocal<{ book: string; ch: number; v?: number } | null>("sc.bible.last", null);

@@ -11,14 +11,14 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Btn, IconBtn, List, Page, Section } from "@/components/app-ui";
 import { PassageView, spanLabel } from "@/components/counsel-parts";
-import { VerseActions } from "@/components/verse-actions";
+import { VerseActions, useVersePicks } from "@/components/verse-actions";
 import { COUNSEL_TOPICS } from "@/data/counsel-topics";
-import { refLabel } from "@/data/bible";
 import type { MysterySetId } from "@/data/rosary";
 import { warmUpEncoder } from "@/lib/counsel/embedder";
 import { warmUpKeywords } from "@/lib/counsel/keyword";
 import { detectCrisis, relatedFor, retrieve, spanOf, type Passage } from "@/lib/counsel/retrieve";
-import { useNativeAi, writeNativeReflection } from "@/lib/counsel/native-ai";
+import { useNativeAi } from "@/lib/counsel/native-ai";
+import { startWriting, stopWriting, useWriting } from "@/lib/counsel/writing";
 import { versePractices, type PracticeSuggestion } from "@/lib/counsel/practices";
 import {
   CRISIS_HELP,
@@ -28,7 +28,7 @@ import {
   type CounselAction,
 } from "@/lib/counsel/compose";
 import {
-  deleteCounsel,
+  COUNSEL_KEY,
   putCounsel,
   useCounselHistory,
   useCounselPrefs,
@@ -43,10 +43,12 @@ import {
   refSegments,
   useAiStatus,
   type WrittenRef,
-  writeReflection,
 } from "@/lib/counsel/llm";
-import { writeLocal } from "@/lib/storage";
-import { dateKey } from "@/lib/liturgy";
+import { chooseMysteries } from "@/lib/rosary-store";
+import { useStartAt } from "@/lib/start-at";
+import { readLocal } from "@/lib/storage";
+import { toast } from "@/lib/toast";
+import { deleteWithUndo } from "@/lib/undo";
 import { LOCALE, TL, t } from "@/lib/lang";
 
 export const Route = createFileRoute("/counsel")({
@@ -83,25 +85,36 @@ const EXAMPLES_TL = [
 interface Current {
   entry: CounselEntry;
   passages: Passage[];
-  meaning: boolean;
+  /** Just asked: the page goes to the answer. */
+  fresh?: boolean;
 }
 
-function fromEntry(entry: CounselEntry): Current {
+/** The last answer and what was being typed, kept while the app is open (never stored). */
+let lastAnswer: Current | null = null;
+let draft = "";
+
+function answerOf(id: string | undefined): Current | null {
+  if (!id) return null;
+  if (lastAnswer?.entry.id === id) return lastAnswer;
+  const entry = readLocal<CounselEntry[]>(COUNSEL_KEY, []).find((h) => h.id === id);
+  if (!entry) return null;
   return {
     entry,
     passages: entry.passages.map((key) => ({ key, span: spanOf(key), score: 0, sources: [] })),
-    meaning: true,
   };
 }
 
 function CounselPage() {
   const { q, id } = Route.useSearch();
   const navigate = useNavigate();
-  const [history] = useCounselHistory();
-  const [text, setText] = useState(q ?? "");
+  const [text, setText] = useState(q ?? draft);
   const [busy, setBusy] = useState(false);
-  const [current, setCurrent] = useState<Current | null>(null);
+  const [current, setCurrent] = useState<Current | null>(() => answerOf(id));
   const ran = useRef<string | null>(null);
+  const type = (value: string) => {
+    draft = value;
+    setText(value);
+  };
 
   useEffect(() => {
     warmUpEncoder();
@@ -123,8 +136,9 @@ function CounselPage() {
         passages: r.passages.map((p) => p.key),
       };
       putCounsel(entry);
-      setCurrent({ entry, passages: r.passages, meaning: r.meaning });
-      setText("");
+      lastAnswer = { entry, passages: r.passages };
+      setCurrent({ ...lastAnswer, fresh: true });
+      type("");
       void navigate({ to: "/counsel", search: { id: entry.id }, replace: true });
     } finally {
       setBusy(false);
@@ -134,15 +148,11 @@ function CounselPage() {
   // Open a saved conversation, or run a question passed from Bible search.
   useEffect(() => {
     if (id) {
-      if (current?.entry.id === id) return;
-      const e = history.find((h) => h.id === id);
-      if (e) setCurrent(fromEntry(e));
-      return;
-    }
-    if (q && ran.current !== q) {
+      if (current?.entry.id !== id) setCurrent(answerOf(id));
+    } else if (q && ran.current !== q) {
       ran.current = q;
       void ask(q);
-    }
+    } else if (!q) setCurrent(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, q]);
 
@@ -164,7 +174,7 @@ function CounselPage() {
       >
         <textarea
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => type(e.target.value)}
           rows={3}
           maxLength={500}
           placeholder={t(
@@ -260,7 +270,7 @@ function Answer({ current }: { current: Current }) {
   const aiReady = useAiReady();
   // Prepared answers can be turned off in Settings, but are still shown while no AI is downloaded.
   const prepared = cprefs.prepared || !aiReady;
-  const [sel, setSel] = useState<{ key: string; text: string } | null>(null);
+  const sel = useVersePicks();
   const [deeper, setDeeper] = useState<string[] | null>(null);
   const [open, setOpen] = useState(false);
   const [history] = useCounselHistory();
@@ -269,22 +279,23 @@ function Answer({ current }: { current: Current }) {
   const go = (a: CounselAction) => {
     if (a.to.startsWith("rosary:")) {
       const set = a.to.slice(7) as MysterySetId;
-      writeLocal("sc.rosary", {
-        set,
-        index: 0,
-        day: dateKey(new Date()),
-        started: false,
-        litany: false,
-        stMichael: true,
-      });
+      const praying = chooseMysteries(set);
       void navigate({ to: "/rosary" });
+      if (praying && praying !== set)
+        toast(
+          t(
+            "Your Rosary is where you left it. Start over there to choose other mysteries.",
+            "Nasa iniwan mong puwesto ang iyong Rosaryo. Magsimula muli roon para pumili ng ibang misteryo.",
+          ),
+        );
     } else window.location.hash = `#${a.to}`;
   };
 
+  // Opens at the answer; coming back from a verse returns to where you were in it.
   const top = useRef<HTMLElement>(null);
-  useEffect(() => {
-    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, []);
+  useStartAt(true, entry.id, () => top.current?.scrollIntoView({ block: "start" }), current.fresh);
+
+  const reflection = useReflection(current, prepared);
 
   return (
     <article ref={top} className="mt-8 scroll-mt-4">
@@ -302,7 +313,7 @@ function Answer({ current }: { current: Current }) {
           </h2>
         )}
         {prepared && <p className="mt-1">{counselText(topics)}</p>}
-        <Reflection current={current} prepared={prepared} />
+        <Reflection {...reflection} />
       </section>
 
       <h2 className="mt-8 font-serif text-heading font-semibold">
@@ -310,30 +321,33 @@ function Answer({ current }: { current: Current }) {
       </h2>
       <div className="mt-2 space-y-5">
         {passages.map((p) => (
-          <PassageView
-            key={p.key}
-            span={p.span}
-            selected={sel?.key}
-            onSelect={(v) => setSel(sel?.key === v.key ? null : v)}
-          />
+          <PassageView key={p.key} span={p.span} sel={sel} />
         ))}
       </div>
 
-      <section className="mt-6 border-t pt-4">
-        <h2 className="rubric">{t("Verses used", "Mga talatang ginamit")}</h2>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {passages.map((p) => (
-            <Link
-              key={p.key}
-              to="/bible"
-              search={{ book: p.span[0], ch: p.span[1], v: p.span[2] }}
-              className="inline-flex min-h-10 items-center rounded-full bg-secondary px-3 font-medium"
-            >
-              {spanLabel(p.span)}
-            </Link>
-          ))}
-        </div>
-      </section>
+      {/* A reflection lists its own verses right under it. */}
+      {referencesIn(reflection.text).length === 0 && (
+        <section className="mt-6 border-t pt-4">
+          <h2 className="rubric">{t("Verses used", "Mga talatang ginamit")}</h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {passages.map((p) => (
+              <Link
+                key={p.key}
+                to="/bible"
+                search={{
+                  book: p.span[0],
+                  ch: p.span[1],
+                  v: p.span[2],
+                  ...(p.span[4] > p.span[2] ? { to: p.span[4] } : {}),
+                }}
+                className="inline-flex min-h-11 items-center rounded-full bg-secondary px-3 font-medium"
+              >
+                {spanLabel(p.span)}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {actions.length > 0 && (
         <section className="mt-7">
@@ -363,7 +377,14 @@ function Answer({ current }: { current: Current }) {
         <Btn
           variant="outline"
           onClick={() =>
-            putCounsel({ ...(history.find((h) => h.id === entry.id) ?? entry), saved: !saved })
+            putCounsel({
+              ...entry,
+              ...(reflection.kind === "ai" && !reflection.busy && reflection.text
+                ? { reflection: reflection.text }
+                : {}),
+              ...history.find((h) => h.id === entry.id),
+              saved: !saved,
+            })
           }
           aria-pressed={saved}
         >
@@ -408,16 +429,7 @@ function Answer({ current }: { current: Current }) {
         </section>
       )}
 
-      {sel && (
-        <VerseActions
-          key={sel.key}
-          vkey={sel.key}
-          label={refLabel(sel.key)}
-          text={sel.text}
-          onClose={() => setSel(null)}
-        />
-      )}
-      {sel && <div className="h-64" aria-hidden />}
+      <VerseActions sel={sel} />
     </article>
   );
 }
@@ -427,7 +439,7 @@ function RefLink({ at, children }: { at: WrittenRef; children: React.ReactNode }
   return (
     <Link
       to="/bible"
-      search={{ book: at.book, ch: at.ch, v: at.v }}
+      search={{ book: at.book, ch: at.ch, v: at.v, ...(at.to > at.v ? { to: at.to } : {}) }}
       className="font-semibold text-primary underline decoration-primary/40 underline-offset-4"
     >
       {children}
@@ -468,8 +480,8 @@ function VersesUsed({ text }: { text: string }) {
           <Link
             key={`${r.book}.${r.ch}.${r.v}`}
             to="/bible"
-            search={{ book: r.book, ch: r.ch, v: r.v }}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 font-medium text-primary"
+            search={{ book: r.book, ch: r.ch, v: r.v, ...(r.to > r.v ? { to: r.to } : {}) }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 font-medium text-primary"
           >
             <BookOpen className="size-4" aria-hidden />
             {refOfKey(`${r.book}.${r.ch}.${r.to > r.v ? `${r.v}-${r.to}` : r.v}`)}
@@ -480,18 +492,6 @@ function VersesUsed({ text }: { text: string }) {
   );
 }
 
-/** A reflection that is already written (checked notes). */
-function ReflectionText({ text }: { text: string }) {
-  return (
-    <>
-      <p className="mt-1 font-serif text-lead leading-relaxed">
-        <RefText text={text} />
-      </p>
-      <VersesUsed text={text} />
-    </>
-  );
-}
-
 /** Whether an offline AI can write: the larger one from Settings when turned on, or the small one. */
 function useAiReady(): boolean {
   const status = useAiStatus();
@@ -499,146 +499,108 @@ function useAiReady(): boolean {
   return (nat.prefs.enabled && nat.status.kind === "ready") || status.kind === "ready";
 }
 
-function Reflection({ current, prepared }: { current: Current; prepared: boolean }) {
+interface ReflectionState {
+  /** Checked notes written beforehand, or the AI on this phone. */
+  kind: "notes" | "ai";
+  text: string;
+  busy: boolean;
+  note?: string | undefined;
+  /** The larger AI writes. */
+  big: boolean;
+  /** An AI is downloaded. */
+  ready: boolean;
+  write: () => void;
+}
+
+function useReflection(current: Current, prepared: boolean): ReflectionState {
+  const { entry } = current;
   const status = useAiStatus();
+  const nat = useNativeAi();
   const [prefs] = useCounselPrefs();
   const [history] = useCounselHistory();
-  const stored = history.find((h) => h.id === current.entry.id)?.reflection;
-  const [live, setLive] = useState<string | null>(null);
-  const [writing, setWriting] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const abort = useRef<AbortController | null>(null);
-  const started = useRef(false);
-  const nat = useNativeAi();
+  const kept = history.find((h) => h.id === entry.id)?.reflection;
+  const writing = useWriting(entry.id);
   // The larger AI from Settings, when turned on and downloaded; else the small one.
   const big = nat.prefs.enabled && nat.status.kind === "ready";
   const ready = big || status.kind === "ready";
-  const checked = useMemo(
-    () =>
-      prepared
-        ? notesReflection(
-            current.entry.topicIds,
-            current.passages.map((p) => p.key),
-          )
-        : null,
-    [current, prepared],
+  const notes = useMemo(
+    () => (prepared ? notesReflection(entry.topicIds, entry.passages) : null),
+    [entry, prepared],
   );
-
-  const write = async () => {
-    if (writing) return;
-    setWriting(true);
-    setNote(null);
-    setLive("");
-    abort.current = new AbortController();
-    try {
-      const context = await reflectionContext(current.passages.map((p) => p.key));
-      const topics = current.entry.topicIds
-        .map((tid) => COUNSEL_TOPICS.find((x) => x.id === tid))
-        .filter((x) => !!x);
-      const practices = versePractices(context, topics).map((a) => a.label);
-      const out = await (big ? writeNativeReflection : writeReflection)(
-        current.entry.question,
-        context,
-        practices,
-        setLive,
-        abort.current.signal,
-      );
-      if (out.text.split(/\s+/).length < 12) {
-        setNote(
-          t(
-            "The AI could not write a useful reflection this time. The verses above are your answer.",
-            "Hindi nakasulat ang AI ng maayos na pagninilay ngayon. Ang mga talata sa itaas ang iyong sagot.",
-          ),
-        );
-        setLive(null);
-      } else {
-        setLive(null);
-        const e = history.find((h) => h.id === current.entry.id) ?? current.entry;
-        putCounsel({ ...e, reflection: out.text });
-      }
-    } catch (e) {
-      if (!abort.current?.signal.aborted) setNote(e instanceof Error ? e.message : String(e));
-      setLive(null);
-    } finally {
-      setWriting(false);
-      abort.current = null;
-    }
-  };
-
+  const write = () => startWriting(entry, big);
+  const begin = !notes && !kept && !writing && ready && prefs.autoReflect;
   useEffect(() => {
-    if (!checked && !started.current && !stored && ready && prefs.autoReflect) {
-      started.current = true;
-      void write();
-    }
+    if (begin) write();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, checked]);
+  }, [begin]);
+  if (notes) return { kind: "notes", text: notes, busy: false, big, ready, write };
+  return {
+    kind: "ai",
+    text: writing?.busy ? writing.text : (kept ?? writing?.text ?? ""),
+    busy: writing?.busy ?? false,
+    note: writing?.note,
+    big,
+    ready,
+    write,
+  };
+}
 
-  useEffect(() => () => abort.current?.abort(), []);
-
-  if (checked)
-    return (
-      <div className="mt-4 border-t pt-4">
-        <h3 className="rubric">
-          {t("Reflection", "Pagninilay")}
-          {TL ? " (sa Ingles)" : ""}
-        </h3>
-        <ReflectionText text={checked} />
-        <p className="mt-2 text-small text-muted-foreground">
-          {t(
-            "Written beforehand for these verses and checked against them. It is not a priest or a doctor.",
-            "Isinulat nang maaga para sa mga talatang ito at sinuri laban sa mga ito. Hindi ito pari o doktor.",
-          )}
-        </p>
-      </div>
-    );
-  if (!aiSupported() && !big) return null;
-  const text = live ?? stored;
-
+function Reflection({ kind, text, busy, note, big, ready, write }: ReflectionState) {
+  const status = useAiStatus();
+  if (kind === "ai" && !aiSupported() && !big) return null;
   return (
     <div className="mt-4 border-t pt-4">
-      {text !== undefined && text !== null && (
+      {(text || busy) && (
         <>
           <h3 className="rubric">
             {t("Reflection", "Pagninilay")}
             {TL ? " (sa Ingles)" : ""}
           </h3>
-          {writing && !text && (
+          {busy && !text && (
             <p className="mt-1 text-muted-foreground">
               {t(
-                "Reading the verses and your question… on a phone this takes about a minute, longer the first time.",
-                "Binabasa ang mga talata at ang iyong tanong… sa telepono, mga isang minuto ito, mas matagal sa unang beses.",
+                "Reading the verses and your question… on a phone this takes about a minute, longer the first time. You can open the verses meanwhile.",
+                "Binabasa ang mga talata at ang iyong tanong… sa telepono, mga isang minuto ito, mas matagal sa unang beses. Maaari mong buksan ang mga talata habang naghihintay.",
               )}
             </p>
           )}
-          <p className="mt-1 font-serif text-lead leading-relaxed" aria-live="polite">
+          <p
+            className="mt-1 font-serif text-lead leading-relaxed"
+            aria-live={kind === "ai" ? "polite" : undefined}
+          >
             <RefText text={text} />
-            {writing && (
+            {busy && (
               <span
                 className="ml-0.5 inline-block h-5 w-2 animate-pulse bg-primary align-middle"
                 aria-hidden
               />
             )}
           </p>
-          {!writing && <VersesUsed text={text} />}
+          {!busy && <VersesUsed text={text} />}
           <p className="mt-2 text-small text-muted-foreground">
-            {big
+            {kind === "notes"
               ? t(
-                  "Written on this phone by the larger offline AI from the verses below only. It can make mistakes: the verses are exact, the reflection may not be. It is not a priest or a doctor.",
-                  "Isinulat sa teleponong ito ng mas malaking offline AI mula lamang sa mga talata sa ibaba. Maaari itong magkamali: eksakto ang mga talata, ang pagninilay ay maaaring hindi. Hindi ito pari o doktor.",
+                  "Written beforehand for these verses and checked against them. It is not a priest or a doctor.",
+                  "Isinulat nang maaga para sa mga talatang ito at sinuri laban sa mga ito. Hindi ito pari o doktor.",
                 )
-              : t(
-                  "Written on this phone by a small AI from the verses below only. It can make mistakes: the verses are exact, the reflection may not be. It is not a priest or a doctor.",
-                  "Isinulat sa teleponong ito ng maliit na AI mula lamang sa mga talata sa ibaba. Maaari itong magkamali: eksakto ang mga talata, ang pagninilay ay maaaring hindi. Hindi ito pari o doktor.",
-                )}
+              : big
+                ? t(
+                    "Written on this phone by the larger offline AI from the verses below only. It can make mistakes: the verses are exact, the reflection may not be. It is not a priest or a doctor.",
+                    "Isinulat sa teleponong ito ng mas malaking offline AI mula lamang sa mga talata sa ibaba. Maaari itong magkamali: eksakto ang mga talata, ang pagninilay ay maaaring hindi. Hindi ito pari o doktor.",
+                  )
+                : t(
+                    "Written on this phone by a small AI from the verses below only. It can make mistakes: the verses are exact, the reflection may not be. It is not a priest or a doctor.",
+                    "Isinulat sa teleponong ito ng maliit na AI mula lamang sa mga talata sa ibaba. Maaari itong magkamali: eksakto ang mga talata, ang pagninilay ay maaaring hindi. Hindi ito pari o doktor.",
+                  )}
           </p>
         </>
       )}
-      {writing && (
-        <Btn variant="quiet" className="mt-3" onClick={() => abort.current?.abort()}>
+      {busy && (
+        <Btn variant="quiet" className="mt-3" onClick={stopWriting}>
           <Square className="size-4" aria-hidden /> {t("Stop", "Itigil")}
         </Btn>
       )}
-      {!big && status.kind === "loading" && (
+      {kind === "ai" && !big && status.kind === "loading" && (
         <p className="mt-2 text-muted-foreground">
           {t(
             "Opening the AI… the first time takes a little while.",
@@ -647,15 +609,15 @@ function Reflection({ current, prepared }: { current: Current; prepared: boolean
         </p>
       )}
       {note && <p className="mt-2 text-small text-muted-foreground">{note}</p>}
-      {!writing && !stored && ready && (
-        <Btn variant="outline" className="mt-1" onClick={() => void write()}>
+      {!busy && !text && ready && (
+        <Btn variant="outline" className="mt-1" onClick={write}>
           {t(
             "Write a reflection with the offline AI",
             "Sumulat ng pagninilay gamit ang offline AI",
           )}
         </Btn>
       )}
-      {!ready && !writing && !stored && (
+      {!busy && !text && !ready && (
         <p className="mt-1 text-small text-muted-foreground">
           {t(
             "An offline AI can write a short reflection from these verses. ",
@@ -681,10 +643,7 @@ function HistoryList({ activeId }: { activeId: string | undefined }) {
           <li key={h.id} className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => {
-                void navigate({ to: "/counsel", search: { id: h.id } });
-                window.scrollTo(0, 0);
-              }}
+              onClick={() => void navigate({ to: "/counsel", search: { id: h.id } })}
               className={`min-h-14 flex-1 py-2 text-left ${h.id === activeId ? "text-primary" : ""}`}
             >
               <span className="line-clamp-2 font-serif text-lead leading-snug">
@@ -700,7 +659,16 @@ function HistoryList({ activeId }: { activeId: string | undefined }) {
                 {new Date(h.at).toLocaleDateString(LOCALE, { dateStyle: "medium" })}
               </span>
             </button>
-            <IconBtn label={t("Delete", "Burahin")} onClick={() => deleteCounsel(h.id)}>
+            <IconBtn
+              label={t(`Delete “${h.question}”`, `Burahin ang “${h.question}”`)}
+              onClick={() =>
+                deleteWithUndo(
+                  COUNSEL_KEY,
+                  (x) => x === h.id,
+                  t("Question deleted", "Nabura ang tanong"),
+                )
+              }
+            >
               <Trash2 className="size-5" aria-hidden />
             </IconBtn>
           </li>

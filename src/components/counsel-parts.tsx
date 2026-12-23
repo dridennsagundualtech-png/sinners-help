@@ -1,10 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { BookHeart, ChevronRight } from "@/components/icons";
-import { useEffect, useState } from "react";
 import { usePassage, type PassageSpan } from "@/data/bible";
 import { bookById } from "@/data/books";
-import { VerseSpan } from "./verse-actions";
-import { retrieve, type Passage } from "@/lib/counsel/retrieve";
+import { VerseSpan, type VersePicks } from "./verse-actions";
 import { t } from "@/lib/lang";
 
 /** "Matthew 6:25-27", "Psalm 23:1" */
@@ -16,13 +14,12 @@ export function spanLabel([book, c, v1, , v2]: PassageSpan): string {
 /** A passage with its verses (in the chosen translation); the reference opens the Bible there. */
 export function PassageView({
   span,
-  selected,
-  onSelect,
+  sel,
   compact = false,
 }: {
   span: PassageSpan;
-  selected?: string | undefined;
-  onSelect?: (v: { key: string; text: string }) => void;
+  /** Makes the verses tappable (useVersePicks). */
+  sel?: VersePicks;
   compact?: boolean;
 }) {
   const verses = usePassage([span]);
@@ -39,14 +36,14 @@ export function PassageView({
       <div className={compact ? "font-serif text-lead leading-snug" : "scripture"}>
         {verses === undefined && <span className="text-muted-foreground">…</span>}
         {verses?.map((v) =>
-          onSelect ? (
+          sel ? (
             <VerseSpan
               key={v.key}
               vkey={v.key}
               n={v.v}
               text={v.text}
-              selected={selected === v.key}
-              onSelect={() => onSelect(v)}
+              selected={sel.has(v.key)}
+              onSelect={() => sel.tap(v)}
             />
           ) : (
             <span key={v.key}>
@@ -70,48 +67,5 @@ export function AskFab() {
       <BookHeart className="size-5" aria-hidden />
       {t("Ask Scripture", "Magtanong sa Kasulatan")}
     </Link>
-  );
-}
-
-/** Bible search: best passages by meaning and words, above the exact-word results. */
-export function BestMatches({ query }: { query: string }) {
-  const [state, setState] = useState<{ q: string; passages: Passage[] } | null>(null);
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 3) {
-      setState(null);
-      return;
-    }
-    let live = true;
-    const timer = setTimeout(() => {
-      void retrieve(q, { mode: "search", passages: 6 }).then(
-        (r) => live && setState({ q, passages: r.passages }),
-      );
-    }, 400);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [query]);
-  if (!state || state.q !== query.trim() || !state.passages.length) return null;
-  return (
-    <section className="mb-6">
-      <h2 className="rubric">{t("Best matches", "Pinakaangkop")}</h2>
-      <ul className="mt-1 divide-y border-y">
-        {state.passages.map((p) => (
-          <li key={p.key} className="py-2">
-            <PassageView span={p.span} compact />
-          </li>
-        ))}
-      </ul>
-      <Link
-        to="/counsel"
-        search={{ q: query.trim() }}
-        className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold text-primary"
-      >
-        {t("Ask Scripture about this", "Itanong ito sa Kasulatan")}{" "}
-        <ChevronRight className="size-5" aria-hidden />
-      </Link>
-    </section>
   );
 }

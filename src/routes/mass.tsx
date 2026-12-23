@@ -2,14 +2,13 @@ import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react
 import { Check, ChevronLeft, ChevronRight, Share2 } from "@/components/icons";
 import { useState } from "react";
 import { Btn, IconBtn, ListenButton, Page } from "@/components/app-ui";
-import { VerseActions, VerseSpan } from "@/components/verse-actions";
 import {
-  TRANSLATIONS,
-  refLabel,
-  usePassage,
-  useTranslation,
-  type PassageVerse,
-} from "@/data/bible";
+  VerseActions,
+  VerseSpan,
+  useVersePicks,
+  type VersePicks,
+} from "@/components/verse-actions";
+import { TRANSLATIONS, usePassage, useTranslation } from "@/data/bible";
 import { getToday } from "@/lib/today";
 import { dateKey } from "@/lib/liturgy";
 import { parseDay, useTodayKey } from "@/lib/now";
@@ -41,7 +40,7 @@ function MassPage() {
   const { todayItems } = useStreak();
   const { settings } = useSettings();
   const [tr] = useTranslation();
-  const [sel, setSel] = useState<{ key: string; text: string } | null>(null);
+  const sel = useVersePicks();
   const todayKey = useTodayKey();
   if (!hydrated) return <Page title={l("Today's Mass", "Ang Misa ngayon")}>{null}</Page>;
 
@@ -51,7 +50,7 @@ function MassPage() {
   const t = getToday(date, settings.calendar);
   const read = isToday && todayItems.includes("readings");
   const go = (k: string) => {
-    setSel(null);
+    sel.clear();
     void navigate({ to: "/mass", search: k === todayKey ? {} : { d: k }, replace: true });
   };
 
@@ -135,13 +134,7 @@ function MassPage() {
 
       <div className="mt-2 space-y-10">
         {t.mass.readings.map((r, i) => (
-          <ReadingBlock
-            key={`${key}-${i}`}
-            reading={r}
-            index={i}
-            selected={sel?.key}
-            onSelect={(v) => setSel(sel?.key === v.key ? null : v)}
-          />
+          <ReadingBlock key={`${key}-${i}`} reading={r} index={i} sel={sel} />
         ))}
       </div>
 
@@ -201,16 +194,7 @@ function MassPage() {
         </Btn>
       )}
 
-      {sel && (
-        <VerseActions
-          key={sel.key}
-          vkey={sel.key}
-          label={refLabel(sel.key)}
-          text={sel.text}
-          onClose={() => setSel(null)}
-        />
-      )}
-      {sel && <div className="h-64" aria-hidden />}
+      <VerseActions sel={sel} />
     </Page>
   );
 }
@@ -231,13 +215,11 @@ const ENDINGS: Partial<Record<Reading["kind"], string>> = {
 function ReadingBlock({
   reading,
   index,
-  selected,
-  onSelect,
+  sel,
 }: {
   reading: Reading;
   index: number;
-  selected: string | undefined;
-  onSelect: (v: PassageVerse) => void;
+  sel: VersePicks;
 }) {
   const [choice, setChoice] = useState(0);
   const option = reading.options[choice] ?? reading.options[0]!;
@@ -321,8 +303,8 @@ function ReadingBlock({
             vkey={v.key}
             n={v.v}
             text={v.text}
-            selected={selected === v.key}
-            onSelect={() => onSelect(v)}
+            selected={sel.has(v.key)}
+            onSelect={() => sel.tap(v)}
             rid={rid}
             base={spoken?.starts[i + 1]}
           />

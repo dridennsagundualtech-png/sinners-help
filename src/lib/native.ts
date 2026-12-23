@@ -11,6 +11,7 @@ import { getToday } from "./today";
 import { readLocal } from "./storage";
 import { DEFAULT_SETTINGS, SETTINGS_KEY, type Settings } from "./settings";
 import { dateKey } from "./liturgy";
+import { closeTopLayer } from "./back";
 import { checkDay } from "./now";
 import { rankText, seasonName } from "./mass-day";
 import { t as tr } from "./lang";
@@ -139,10 +140,13 @@ export async function startNative(navigate: (to: string) => void) {
   App.addListener("appUrlOpen", ({ url }) => navigate(routeFor(url))).catch(() => undefined);
   const launch = await App.getLaunchUrl().catch(() => undefined);
   if (launch?.url) navigate(routeFor(launch.url));
-  // Back button: go back, or leave the app from a main tab.
+  // Back button: close an open panel, else go back, or leave the app from a main tab.
   App.addListener("backButton", ({ canGoBack }) => {
-    const path = window.location.hash.replace(/^#/, "") || "/";
-    const tab = ["/", "/bible", "/rosary", "/prayers", "/more"].includes(path);
+    if (closeTopLayer()) return;
+    const [path = "/", search] = (window.location.hash.replace(/^#/, "") || "/").split("?");
+    const tab =
+      ["/", "/bible", "/rosary", "/prayers", "/more"].includes(path) &&
+      !new URLSearchParams(search).has("book");
     if (tab) void App.minimizeApp();
     else if (canGoBack) window.history.back();
     else navigate("/");

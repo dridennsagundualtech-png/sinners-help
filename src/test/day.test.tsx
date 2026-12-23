@@ -2,7 +2,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BeadPrayer } from "@/components/bead-prayer";
-import { VerseActions } from "@/components/verse-actions";
+import { Toaster } from "@/components/app-ui";
+import { VerseActions, useVersePicks, type VersePicks } from "@/components/verse-actions";
+import { closeTopLayer } from "@/lib/back";
 import { chapletSteps } from "@/lib/steps";
 import { resolutionFor } from "@/lib/resolution";
 import { isOver } from "@/lib/unfinished";
@@ -89,42 +91,96 @@ describe("bead prayer", () => {
 });
 
 describe("a note being typed", () => {
-  const sheet = (v: number) => (
-    <VerseActions
-      key={`JHN.3.${v}`}
-      vkey={`JHN.3.${v}`}
-      label={`John 3:${v}`}
-      text="…"
-      onClose={() => {}}
-    />
-  );
+  const john = (v: number) => ({ key: `JHN.3.${v}`, text: `Verse ${v}` });
+  let picks: VersePicks;
+  function Page() {
+    picks = useVersePicks();
+    return <VerseActions sel={picks} />;
+  }
+  const tap = (v: number) => act(() => picks.tap(john(v)));
   const type = (text: string) => {
     fireEvent.click(screen.getByRole("button", { name: "Note" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
   };
 
   it("stays with its verse when another verse is tapped", () => {
-    const { rerender } = render(sheet(3));
+    render(<Page />);
+    tap(3);
     type("Born again");
-    rerender(sheet(5));
+    tap(5);
     expect(saved("sc.notes")).toEqual({ "JHN.3.3": "Born again" });
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByText("John 3:5")).toBeInTheDocument();
   });
 
   it("is saved when the panel is closed before Save note", () => {
-    const { unmount } = render(sheet(3));
+    render(<Page />);
+    tap(3);
     type("Born again");
-    unmount();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(saved("sc.notes")).toEqual({ "JHN.3.3": "Born again" });
+  });
+
+  it("is saved when the phone's Back button closes the editor", () => {
+    render(<Page />);
+    tap(3);
+    type("Born again");
+    act(() => void closeTopLayer());
+    expect(saved("sc.notes")).toEqual({ "JHN.3.3": "Born again" });
+    expect(screen.getByText("John 3:3")).toBeInTheDocument();
+    act(() => void closeTopLayer());
+    expect(screen.queryByText("John 3:3")).toBeNull();
+    expect(closeTopLayer()).toBe(false);
   });
 
   it("is dropped by Cancel, which keeps the old note", () => {
     localStorage.setItem("sc.notes", JSON.stringify({ "JHN.3.3": "Old note" }));
-    const { unmount } = render(sheet(3));
+    const { unmount } = render(<Page />);
+    tap(3);
     type("Something else");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     unmount();
     expect(saved("sc.notes")).toEqual({ "JHN.3.3": "Old note" });
+  });
+
+  it("deletes the note when emptied, with Undo", () => {
+    localStorage.setItem("sc.notes", JSON.stringify({ "JHN.3.3": "Old note", "JHN.3.5": "5" }));
+    render(
+      <>
+        <Page />
+        <Toaster />
+      </>,
+    );
+    tap(3);
+    type("");
+    fireEvent.click(screen.getByRole("button", { name: "Save note" }));
+    expect(saved("sc.notes")).toEqual({ "JHN.3.5": "5" });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(Object.entries(saved("sc.notes") as object)).toEqual([
+      ["JHN.3.3", "Old note"],
+      ["JHN.3.5", "5"],
+    ]);
+  });
+});
+
+describe("several verses at once", () => {
+  it("are highlighted, bookmarked and copied together", () => {
+    let picks: VersePicks;
+    function Page() {
+      picks = useVersePicks();
+      return <VerseActions sel={picks} />;
+    }
+    render(<Page />);
+    for (const v of [17, 16, 20]) act(() => picks.tap({ key: `JHN.3.${v}`, text: `Verse ${v}.` }));
+    expect(screen.getByText("John 3:16-17, 20")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Highlight yellow" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bookmark" }));
+    const all = ["JHN.3.17", "JHN.3.16", "JHN.3.20"];
+    expect(saved("sc.highlights")).toEqual(Object.fromEntries(all.map((k) => [k, "yellow"])));
+    expect(saved("sc.bookmarks")).toEqual(all);
+    // A second tap on a verse takes it out; a note is for one verse.
+    act(() => picks.tap({ key: "JHN.3.20", text: "" }));
+    expect(screen.getByText("John 3:16-17")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Note" })).toBeNull();
   });
 });

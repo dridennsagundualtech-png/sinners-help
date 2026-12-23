@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Trash2 } from "@/components/icons";
-import { Page } from "@/components/app-ui";
+import { IconBtn, Page, Section } from "@/components/app-ui";
 import { IntentionsBox } from "@/components/intentions-box";
-import { useIntentions } from "@/lib/intentions";
+import { useIntentions, type Intention } from "@/lib/intentions";
+import { deleteWithUndo } from "@/lib/undo";
 import { t } from "@/lib/lang";
 
 export const Route = createFileRoute("/more/intentions")({
@@ -11,6 +12,10 @@ export const Route = createFileRoute("/more/intentions")({
 
 function IntentionsPage() {
   const [list, setList] = useIntentions();
+  const answer = (id: string, answered: boolean) =>
+    setList((l) => l.map((x) => (x.id === id ? { ...x, answered } : x)));
+  const open = list.filter((i) => !i.answered);
+  const answered = list.filter((i) => i.answered);
   return (
     <Page
       back={{ to: "/more", label: t("More", "Iba pa") }}
@@ -20,38 +25,52 @@ function IntentionsPage() {
         "Pribado sa teleponong ito. Lagyan ng tsek ang intensyong natugunan na, at magpasalamat.",
       )}
     >
-      <IntentionsBox />
-      {list.length > 0 && (
-        <ul className="card-surface divide-y overflow-hidden">
-          {list.map((i) => (
-            <li key={i.id} className="flex items-center gap-3 px-4 py-2">
-              <label className="flex min-h-12 flex-1 cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
-                  className="size-6 shrink-0 accent-primary"
-                  checked={!!i.answered}
-                  onChange={(e) =>
-                    setList((l) =>
-                      l.map((x) => (x.id === i.id ? { ...x, answered: e.target.checked } : x)),
-                    )
-                  }
-                  aria-label={t("Answered", "Natugunan na")}
-                />
-                <span className={i.answered ? "text-muted-foreground line-through" : ""}>
-                  {i.text}
-                </span>
-              </label>
-              <button
-                onClick={() => setList((l) => l.filter((x) => x.id !== i.id))}
-                className="flex size-11 items-center justify-center text-muted-foreground"
-                aria-label={t(`Delete ${i.text}`, `Burahin ang ${i.text}`)}
-              >
-                <Trash2 className="size-5" />
-              </button>
-            </li>
-          ))}
-        </ul>
+      <IntentionsBox full />
+      {open.length > 0 && <Rows list={open} onAnswer={answer} />}
+      {answered.length > 0 && (
+        <Section title={t("Answered", "Natugunan na")}>
+          <Rows list={answered} onAnswer={answer} />
+        </Section>
       )}
     </Page>
+  );
+}
+
+function Rows({
+  list,
+  onAnswer,
+}: {
+  list: Intention[];
+  onAnswer: (id: string, answered: boolean) => void;
+}) {
+  return (
+    <ul className="card-surface divide-y overflow-hidden">
+      {list.map((i) => (
+        <li key={i.id} className="flex items-center gap-2 py-1 pl-4 pr-1">
+          <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-6 shrink-0 accent-primary"
+              checked={!!i.answered}
+              onChange={(e) => onAnswer(i.id, e.target.checked)}
+            />
+            <span className={`min-w-0 ${i.answered ? "text-muted-foreground" : ""}`}>{i.text}</span>
+          </label>
+          <IconBtn
+            label={t(`Delete ${i.text}`, `Burahin ang ${i.text}`)}
+            onClick={() =>
+              deleteWithUndo(
+                "sc.intentions",
+                (id) => id === i.id,
+                t("Intention deleted", "Nabura ang intensyon"),
+              )
+            }
+            className="shrink-0"
+          >
+            <Trash2 className="size-5" aria-hidden />
+          </IconBtn>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -5,8 +5,11 @@ import { useIntentions } from "@/lib/intentions";
 import { dateKey } from "@/lib/liturgy";
 import { t } from "@/lib/lang";
 
-/** Offer intentions before praying. Stored privately on the phone. */
-export function IntentionsBox() {
+/**
+ * Offer intentions before praying. Stored privately on the phone. `full`: on the intentions page,
+ * which has its own list below.
+ */
+export function IntentionsBox({ full = false }: { full?: boolean }) {
   const [list, setList] = useIntentions();
   const [text, setText] = useState("");
   const open = list.filter((i) => !i.answered);
@@ -20,15 +23,20 @@ export function IntentionsBox() {
   };
   return (
     <div className="card-surface mb-4 p-4">
-      <div className="flex items-baseline justify-between">
-        <p className="font-semibold">
-          {t("I offer this prayer for", "Iniaalay ko ang dasal na ito para sa")}
-        </p>
-        <Link to="/more/intentions" className="min-h-11 text-muted-foreground">
-          {t("All intentions", "Lahat ng intensyon")}
-        </Link>
-      </div>
-      {open.length > 0 && (
+      {!full && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <p className="font-semibold">
+            {t("I offer this prayer for", "Iniaalay ko ang dasal na ito para sa")}
+          </p>
+          <Link
+            to="/more/intentions"
+            className="inline-flex min-h-11 items-center text-muted-foreground"
+          >
+            {t("All intentions", "Lahat ng intensyon")}
+          </Link>
+        </div>
+      )}
+      {!full && open.length > 0 && (
         <ul className="mt-1 space-y-1">
           {open.slice(0, 5).map((i) => (
             <li key={i.id} className="font-serif text-lead">
@@ -38,7 +46,7 @@ export function IntentionsBox() {
         </ul>
       )}
       <form
-        className="mt-3 flex gap-2"
+        className={`flex gap-2 ${full ? "" : "mt-3"}`}
         onSubmit={(e) => {
           e.preventDefault();
           add();

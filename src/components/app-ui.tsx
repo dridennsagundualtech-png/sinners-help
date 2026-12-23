@@ -1,4 +1,4 @@
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import {
   BookOpen,
   ChevronLeft,
@@ -13,6 +13,7 @@ import {
 } from "@/components/icons";
 import { speak, stopSpeaking, useSpeaking, useVoiceLoading } from "@/lib/speech";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { useBackTo } from "@/lib/back";
 import { t, type Lang } from "@/lib/lang";
 import type { ToastMessage } from "@/lib/toast";
 import { Words } from "./words";
@@ -90,21 +91,17 @@ export function Toaster() {
   );
 }
 
-/** Back link to a parent screen (falls back to history when the parent is unknown). */
+/** Goes back to the page this one was opened from, or to its parent `to` (see lib/back.ts). */
 export function BackLink({ to, label }: { to?: string | undefined; label: string }) {
-  const router = useRouter();
-  const cls =
-    "-ml-2 inline-flex min-h-11 items-center gap-0.5 rounded-lg pr-3 text-muted-foreground";
-  if (!to)
-    return (
-      <button type="button" onClick={() => router.history.back()} className={cls}>
-        <ChevronLeft className="size-5" aria-hidden /> {label}
-      </button>
-    );
+  const back = useBackTo(to, label);
   return (
-    <a href={`#${to}`} className={cls}>
-      <ChevronLeft className="size-5" aria-hidden /> {label}
-    </a>
+    <button
+      type="button"
+      onClick={back.go}
+      className="-ml-2 inline-flex min-h-11 items-center gap-0.5 rounded-lg pr-3 text-muted-foreground"
+    >
+      <ChevronLeft className="size-5" aria-hidden /> {back.label}
+    </button>
   );
 }
 
@@ -250,6 +247,48 @@ export function Btn({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant }) {
   return <button type="button" {...props} className={`${BASE} ${BTN[variant]} ${className}`} />;
+}
+
+/** For something Undo can't bring back: the first tap asks, the second does it. */
+export function ConfirmBtn({
+  children,
+  ask,
+  yes,
+  onConfirm,
+  className = "",
+}: {
+  children: ReactNode;
+  ask: string;
+  yes: string;
+  onConfirm: () => void;
+  className?: string;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (!asking)
+    return (
+      <Btn variant="outline" className={className} onClick={() => setAsking(true)}>
+        {children}
+      </Btn>
+    );
+  return (
+    <div role="group" aria-label={ask} className={className}>
+      <p>{ask}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Btn
+          variant="outline"
+          onClick={() => {
+            setAsking(false);
+            onConfirm();
+          }}
+        >
+          {yes}
+        </Btn>
+        <Btn variant="quiet" autoFocus onClick={() => setAsking(false)}>
+          {t("Keep it", "Huwag alisin")}
+        </Btn>
+      </div>
+    </div>
+  );
 }
 
 export const btnClass = (variant: BtnVariant = "primary", extra = "") =>

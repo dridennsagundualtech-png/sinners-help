@@ -1,20 +1,23 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, Search, X } from "@/components/icons";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { IconBtn, ListenButton, Page, btnClass } from "@/components/app-ui";
-import { AskFab, BestMatches } from "@/components/counsel-parts";
-import { VerseActions, VerseSpan } from "@/components/verse-actions";
+import { AskFab, PassageView } from "@/components/counsel-parts";
+import { VerseActions, VerseSpan, useVersePicks } from "@/components/verse-actions";
 import { PRAYERS } from "@/data/prayers";
 import { BOOKS, bookById, type Testament } from "@/data/books";
 import {
   TRANSLATIONS,
+  openAt,
+  plainText,
   refLabel,
-  searchBible,
   useChapter,
   useTranslation,
   verseKey,
   type SearchHit,
 } from "@/data/bible";
+import { useBackCloses, useBackTo } from "@/lib/back";
+import { useBestMatches, useWordSearch } from "@/lib/bible-search";
 import { useLastRead } from "@/lib/bible-store";
 import { findRefs, refName, type FoundRef } from "@/lib/find-ref";
 import { TEXT_SCALES, textSizeName, useSettings } from "@/lib/settings";
@@ -28,6 +31,12 @@ interface BibleSearch {
   v?: number;
   /** Last verse of a range that starts at `v`. */
   to?: number;
+  /** Opens the chapter at this verse without marking it ("Continue reading"). */
+  at?: number;
+  /** The list of books: what is searched for, the book whose chapters are open, the tab. */
+  q?: string;
+  open?: string;
+  tab?: Testament;
 }
 
 export const Route = createFileRoute("/bible")({
@@ -40,64 +49,56 @@ export const Route = createFileRoute("/bible")({
     if (v > 0) out.v = v;
     const to = Number(s["to"]);
     if (out.v && to > out.v) out.to = to;
+    const at = Number(s["at"]);
+    if (!out.v && at > 0) out.at = at;
+    // Numbers arrive parsed: a search for 23 is still text.
+    const q = s["q"];
+    if ((typeof q === "string" && q) || typeof q === "number") out.q = String(q).slice(0, 200);
+    if (typeof s["open"] === "string") out.open = s["open"];
+    if (s["tab"] === "OT" || s["tab"] === "NT") out.tab = s["tab"];
     return out;
   },
   component: BiblePage,
 });
 
 function BiblePage() {
-  const { book, ch, v, to } = Route.useSearch();
+  const { book, ch, v, to, at } = Route.useSearch();
   const b = book ? bookById(book) : undefined;
   if (b && ch && ch >= 1 && ch <= b.chapters)
-    return <Reader bookId={b.id} ch={ch} verse={v ?? 0} to={to ?? v ?? 0} />;
+    return <Reader bookId={b.id} ch={ch} verse={v ?? 0} to={to ?? v ?? 0} at={at ?? 0} />;
   return <Library />;
 }
 
-function useBibleSearch(query: string) {
-  const [state, setState] = useState<{ hits: SearchHit[]; done: boolean }>({
-    hits: [],
-    done: true,
-  });
-  const [tr] = useTranslation();
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) {
-      setState({ hits: [], done: true });
-      return;
-    }
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => {
-      setState({ hits: [], done: false });
-      void searchBible(q, {
-        signal: ctrl.signal,
-        onHits: (hits, done) => !ctrl.signal.aborted && setState({ hits, done }),
-      });
-    }, 250);
-    return () => {
-      ctrl.abort();
-      clearTimeout(timer);
-    };
-  }, [query, tr]);
-  return state;
-}
+const isChapter = (page: string) => page.startsWith("/bible?") && /[?&]book=/.test(page);
 
 function Library() {
-  const [last] = useLastRead();
-  const [tr] = useTranslation();
-  const [tab, setTab] = useState<Testament>("NT");
-  const [open, setOpen] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
+  const { q: inUrl = "", open, tab: chosen } = Route.useSearch();
+  const tab = chosen ?? (open ? bookById(open)?.testament : undefined) ?? "NT";
   const navigate = useNavigate();
+  // The search, tab and open book are kept in this page's address, so Back finds them again.
+  const keep = (search: BibleSearch) =>
+    void navigate({ to: "/bible", search, replace: true, resetScroll: false });
+  const [query, setQuery] = useState(inUrl);
+  const written = useRef(inUrl);
+  useEffect(() => {
+    if (inUrl === written.current) return;
+    written.current = inUrl;
+    setQuery(inUrl);
+  }, [inUrl]);
+  const write = () => {
+    if (query === written.current) return;
+    written.current = query;
+    keep(query.trim() ? { q: query } : {});
+  };
+  useEffect(() => {
+    const timer = setTimeout(write, 200);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
+  const searching = query.trim().length >= 2;
+  useBackCloses(searching, () => setQuery(""));
   const refs = useMemo(() => findRefs(query), [query]);
-  // "John 3:16" names a passage; a word search for it would only bring up wrong verses.
-  const passageOnly = refs.some((r) => r.ch !== undefined || r.over !== undefined);
-  const { hits, done } = useBibleSearch(passageOnly ? "" : query);
-  const q = query.trim().toLowerCase();
-  const prayerHits =
-    q.length >= 2 && !passageOnly
-      ? PRAYERS.filter((p) => p.title.toLowerCase().includes(q) || p.text.toLowerCase().includes(q))
-      : [];
-  const lastBook = last ? bookById(last.book) : undefined;
+  const [tr] = useTranslation();
 
   return (
     <Page
@@ -118,9 +119,10 @@ function Library() {
             const first = refs[0];
             if (e.key !== "Enter") return;
             e.currentTarget.blur();
+            write();
             if (first?.ch) void navigate({ to: "/bible", search: { ...first } });
           }}
-          placeholder={l("Search the Bible and prayers", "Maghanap sa Bibliya at mga dasal")}
+          placeholder={l("Search, or type John 3:16", "Maghanap, o i-type ang Juan 3:16")}
           className="min-w-0 flex-1 bg-transparent py-3 outline-none"
           aria-label={l("Search the Bible and prayers", "Maghanap sa Bibliya at mga dasal")}
         />
@@ -129,100 +131,29 @@ function Library() {
             type="button"
             onClick={() => setQuery("")}
             aria-label={l("Clear search", "Burahin ang hinahanap")}
-            className="-mr-2 flex size-10 items-center justify-center text-muted-foreground"
+            className="-mr-3 flex size-11 shrink-0 items-center justify-center text-muted-foreground"
           >
             <X className="size-5" aria-hidden />
           </button>
         )}
       </label>
 
-      {q.length >= 2 ? (
-        <div className="mt-5">
-          {refs.length > 0 && <GoTo refs={refs} />}
-          {!passageOnly && <BestMatches query={query} />}
-          {prayerHits.length > 0 && (
-            <>
-              <h2 className="rubric">{l("Prayers", "Mga Dasal")}</h2>
-              <ul className="mb-5 mt-1 divide-y border-y">
-                {prayerHits.map((p) => (
-                  <li key={p.id}>
-                    <Link
-                      to="/prayers/$id"
-                      params={{ id: p.id }}
-                      className="flex min-h-12 items-center justify-between py-2 font-serif text-lead"
-                    >
-                      {p.title}{" "}
-                      <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {!passageOnly && (
-            <h2 className="rubric">
-              {l("Bible", "Bibliya")} · {hits.length}
-              {hits.length >= 200 ? "+" : ""} {l(hits.length === 1 ? "verse" : "verses", "talata")}
-              {!done ? l(" so far…", " sa ngayon…") : ""}
-            </h2>
-          )}
-          <ul className={`mt-1 divide-y ${hits.length > 0 ? "border-y" : ""}`}>
-            {hits.map((h) => {
-              const [bk, c, vv] = h.key.split(".");
-              return (
-                <li key={h.key}>
-                  <Link
-                    to="/bible"
-                    search={{ book: bk ?? "", ch: Number(c), v: Number(vv) }}
-                    className="block py-3"
-                  >
-                    <p className="font-semibold text-primary">{refLabel(h.key)}</p>
-                    <p className="font-serif text-lead leading-snug">{h.text}</p>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          {done && !passageOnly && hits.length === 0 && prayerHits.length === 0 && (
-            <p className="mt-4 text-muted-foreground">
-              {l(
-                'Nothing found. Try fewer or older words, like "thee" or "charity".',
-                'Walang nahanap. Ang Bibliya ay nasa Ingles: subukan ang mas kaunti o lumang salita, gaya ng "thee" o "charity".',
-              )}
-            </p>
-          )}
-        </div>
+      {searching ? (
+        <Results query={query} refs={refs} />
       ) : (
         <>
-          {last && lastBook && (
-            <Link
-              to="/bible"
-              search={{ book: last.book, ch: last.ch }}
-              className="card-surface mt-5 flex min-h-16 items-center justify-between p-4"
-            >
-              <span>
-                <span className="block text-small text-muted-foreground">
-                  {l("Continue reading", "Ituloy ang pagbasa")}
-                </span>
-                <span className="font-serif text-heading font-semibold">
-                  {lastBook.name} {last.ch}
-                </span>
-              </span>
-              <ChevronRight className="size-6 text-primary" aria-hidden />
-            </Link>
-          )}
-
+          <ContinueReading />
           <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1" role="tablist">
-            {(["OT", "NT"] as Testament[]).map((t) => (
+            {(["OT", "NT"] as Testament[]).map((x) => (
               <button
-                key={t}
+                key={x}
                 type="button"
                 role="tab"
-                aria-selected={tab === t}
-                onClick={() => setTab(t)}
-                className={`min-h-11 rounded-lg font-semibold ${tab === t ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+                aria-selected={tab === x}
+                onClick={() => keep({ tab: x })}
+                className={`min-h-11 rounded-lg font-semibold ${tab === x ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
               >
-                {t === "OT"
+                {x === "OT"
                   ? l("Old Testament", "Lumang Tipan")
                   : l("New Testament", "Bagong Tipan")}
               </button>
@@ -234,8 +165,8 @@ function Library() {
               <li key={bk.id}>
                 <button
                   type="button"
-                  className="flex min-h-14 w-full items-center justify-between text-left"
-                  onClick={() => setOpen(open === bk.id ? null : bk.id)}
+                  className="flex min-h-14 w-full items-center justify-between gap-3 text-left"
+                  onClick={() => keep(open === bk.id ? { tab } : { tab, open: bk.id })}
                   aria-expanded={open === bk.id}
                 >
                   <span className="font-serif text-lead">{bk.name}</span>
@@ -255,6 +186,178 @@ function Library() {
       )}
       <AskFab />
     </Page>
+  );
+}
+
+function ContinueReading() {
+  const [last] = useLastRead();
+  const book = last ? bookById(last.book) : undefined;
+  if (!last || !book) return null;
+  return (
+    <Link
+      to="/bible"
+      search={{ book: last.book, ch: last.ch, ...(last.v ? { at: last.v } : {}) }}
+      className="card-surface mt-5 flex min-h-16 items-center justify-between p-4"
+    >
+      <span>
+        <span className="block text-small text-muted-foreground">
+          {l("Continue reading", "Ituloy ang pagbasa")}
+        </span>
+        <span className="font-serif text-heading font-semibold">
+          {refName({ book: last.book, ch: last.ch, ...(last.v ? { v: last.v } : {}) })}
+        </span>
+      </span>
+      <ChevronRight className="size-6 text-primary" aria-hidden />
+    </Link>
+  );
+}
+
+/** How many verses with the exact words are shown above the best matches. */
+const FIRST_EXACT = 5;
+
+/** What a search finds: a typed reference, prayers, and verses by their words and their meaning. */
+function Results({ query, refs }: { query: string; refs: FoundRef[] }) {
+  // "John 3:16" names a passage; a word search for it would only bring up wrong verses.
+  const passageOnly = refs.some((r) => r.ch !== undefined || r.over !== undefined);
+  const words = useWordSearch(passageOnly ? "" : query);
+  const best = useBestMatches(passageOnly ? "" : query);
+  const q = plainText(query.trim());
+  const prayers = passageOnly
+    ? []
+    : PRAYERS.filter((p) => plainText(p.title).includes(q) || plainText(p.text).includes(q));
+  // Typed as a phrase, the verses that say exactly this come first.
+  const phrase = q.includes(" ");
+  const exact = !passageOnly && (
+    <ExactVerses key={q} q={q} hits={words.hits} done={words.done} first={phrase} />
+  );
+  const none = !passageOnly && words.done && best?.length === 0 && !words.hits.length;
+  return (
+    <div className="mt-5">
+      {refs.length > 0 && <GoTo refs={refs} />}
+      {phrase && exact}
+      {best && best.length > 0 && (
+        <section className="mb-6">
+          <h2 className="rubric">{l("Best matches", "Pinakaangkop")}</h2>
+          <ul className="mt-1 divide-y border-y">
+            {best.map((p) => (
+              <li key={p.key} className="py-2">
+                <PassageView span={p.span} compact />
+              </li>
+            ))}
+          </ul>
+          <Link
+            to="/counsel"
+            search={{ q: query.trim() }}
+            className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold text-primary"
+          >
+            {l("Ask Scripture about this", "Itanong ito sa Kasulatan")}{" "}
+            <ChevronRight className="size-5" aria-hidden />
+          </Link>
+        </section>
+      )}
+      {prayers.length > 0 && (
+        <section className="mb-6">
+          <h2 className="rubric">{l("Prayers", "Mga Dasal")}</h2>
+          <ul className="mt-1 divide-y border-y">
+            {prayers.map((p) => (
+              <li key={p.id}>
+                <Link
+                  to="/prayers/$id"
+                  params={{ id: p.id }}
+                  className="flex min-h-12 items-center justify-between gap-3 py-2 font-serif text-lead"
+                >
+                  {p.title}{" "}
+                  <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!phrase && exact}
+      {none && prayers.length === 0 && refs.length === 0 && (
+        <p className="mt-4 text-muted-foreground">
+          {l(
+            'Nothing found. Try fewer or older words, like "thee" or "charity".',
+            'Walang nahanap. Ang Bibliya ay nasa Ingles: subukan ang mas kaunti o lumang salita, gaya ng "thee" o "charity".',
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Verses that have the words exactly as typed. `first`: shown above the best matches, so kept short. */
+function ExactVerses({
+  q,
+  hits,
+  done,
+  first,
+}: {
+  q: string;
+  hits: SearchHit[];
+  done: boolean;
+  first: boolean;
+}) {
+  const [all, setAll] = useState(false);
+  if (hits.length === 0)
+    return done || first ? null : (
+      <p className="text-muted-foreground">{l("Searching…", "Naghahanap…")}</p>
+    );
+  const shown = first && !all ? hits.slice(0, FIRST_EXACT) : hits;
+  const count = `${hits.length}${hits.length >= 200 ? "+" : ""}`;
+  return (
+    <section className="mb-6">
+      <h2 className="rubric">
+        {l("These words", "Ang mga salitang ito")} · {count}{" "}
+        {l(hits.length === 1 ? "verse" : "verses", "talata")}
+        {!done ? l(" so far…", " sa ngayon…") : ""}
+      </h2>
+      <ul className="mt-1 divide-y border-y">
+        {shown.map((h) => (
+          <li key={h.key}>
+            <Link to="/bible" search={openAt([h.key])} className="block py-3">
+              <p className="font-semibold text-primary">{refLabel(h.key)}</p>
+              <p className="font-serif text-lead leading-snug">
+                <Marked text={h.text} q={q} />
+              </p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {shown.length < hits.length && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="mt-1 inline-flex min-h-11 items-center gap-1 font-semibold text-primary"
+        >
+          {l(`Show all ${count}`, `Ipakita lahat (${count})`)}{" "}
+          <ChevronDown className="size-5" aria-hidden />
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** A verse with the searched words marked. */
+function Marked({ text, q }: { text: string; q: string }) {
+  const plain = plainText(text);
+  const parts: ReactNode[] = [];
+  let from = 0;
+  for (let i = plain.indexOf(q); i >= 0; i = plain.indexOf(q, from)) {
+    parts.push(
+      text.slice(from, i),
+      <mark key={i} className="rounded-sm bg-accent text-inherit">
+        {text.slice(i, i + q.length)}
+      </mark>,
+    );
+    from = i + q.length;
+  }
+  return (
+    <>
+      {parts}
+      {text.slice(from)}
+    </>
   );
 }
 
@@ -350,34 +453,66 @@ function vulgatePsalm(n: number): string {
   return "146-147";
 }
 
+/** The verse being read: the first below the header with more than its last line showing. */
+function topVerse(book: string, ch: number): number {
+  const from = 60 + 60 * (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16);
+  for (const el of document.querySelectorAll(`[id^="${book}.${ch}."]`))
+    if (el.getBoundingClientRect().bottom > from) return Number(el.id.split(".")[2]);
+  return 0;
+}
+
 function Reader({
   bookId,
   ch,
   verse,
   to,
+  at,
 }: {
   bookId: string;
   ch: number;
   /** The verse or verses (`verse` to `to`) this was opened at, marked; 0 for none. */
   verse: number;
   to: number;
+  /** The verse to start at when none is marked. */
+  at: number;
 }) {
   const book = bookById(bookId)!;
   const verses = useChapter(bookId, ch);
   const [, setLast] = useLastRead();
   const [tr] = useTranslation();
   const { settings, bumpText } = useSettings();
-  const [sel, setSel] = useState<number | null>(null);
+  const sel = useVersePicks();
   const [panel, setPanel] = useState<"chapters" | "text" | null>(null);
   const picker = panel === "chapters";
+  useBackCloses(panel !== null, () => setPanel(null));
+  const back = useBackTo("/bible", l("All books", "Lahat ng aklat"), isChapter);
 
   useEffect(() => {
-    setLast({ book: bookId, ch });
-    setSel(null);
+    sel.clear();
     setPanel((p) => (p === "chapters" ? null : p));
-  }, [bookId, ch, verse, setLast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookId, ch, verse]);
 
-  useStartAt(!!verses, `${bookId}.${ch}.${verse}`, () => document.getElementById(`v${verse}`));
+  // "Continue reading" opens the chapter at the verse that was on top when it was left.
+  useLayoutEffect(() => {
+    setLast({ book: bookId, ch });
+    const save = () => {
+      const v = window.scrollY > 300 ? topVerse(bookId, ch) : 0;
+      setLast({ book: bookId, ch, ...(v > 1 ? { v } : {}) });
+    };
+    const onHide = () => document.visibilityState === "hidden" && save();
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      save();
+    };
+  }, [bookId, ch, setLast]);
+
+  useStartAt(!!verses, `${bookId}.${ch}.${verse}`, () =>
+    document
+      .getElementById(verseKey(bookId, ch, verse || at))
+      ?.scrollIntoView({ block: verse ? "center" : "start" }),
+  );
 
   const idx = BOOKS.findIndex((b) => b.id === bookId);
   const pb = BOOKS[idx - 1];
@@ -394,13 +529,9 @@ function Reader({
     <main className="mx-auto max-w-xl pb-44">
       <header className="pt-safe sticky top-0 z-20 border-b bg-background/95 backdrop-blur-sm">
         <div className="flex items-center gap-1 px-2 py-1.5">
-          <Link
-            to="/bible"
-            className="flex size-12 items-center justify-center rounded-full"
-            aria-label={l("All books", "Lahat ng aklat")}
-          >
+          <IconBtn label={back.label} onClick={back.go} className="text-foreground">
             <ChevronLeft className="size-6" aria-hidden />
-          </Link>
+          </IconBtn>
           <button
             type="button"
             onClick={() => setPanel(picker ? null : "chapters")}
@@ -496,9 +627,9 @@ function Reader({
                   vkey={verseKey(bookId, ch, i + 1)}
                   n={i + 1}
                   text={t}
-                  selected={sel === i + 1}
+                  selected={sel.has(verseKey(bookId, ch, i + 1))}
                   flash={i + 1 >= verse && i + 1 <= to}
-                  onSelect={() => setSel(sel === i + 1 ? null : i + 1)}
+                  onSelect={() => sel.tap({ key: verseKey(bookId, ch, i + 1), text: t })}
                   rid={rid}
                   base={reading?.starts[i + 1]}
                 />
@@ -523,15 +654,7 @@ function Reader({
         </div>
       </article>
 
-      {sel && verses && (
-        <VerseActions
-          key={verseKey(bookId, ch, sel)}
-          vkey={verseKey(bookId, ch, sel)}
-          label={`${name} ${ch}:${sel}`}
-          text={verses[sel - 1] ?? ""}
-          onClose={() => setSel(null)}
-        />
-      )}
+      <VerseActions sel={sel} />
     </main>
   );
 }

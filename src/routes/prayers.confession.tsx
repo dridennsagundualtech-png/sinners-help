@@ -4,6 +4,7 @@ import { Btn, Page, PrayerText, Section } from "@/components/app-ui";
 import { CONFESSION_STEPS, EXAMINATION } from "@/data/confession";
 import { P } from "@/data/prayers";
 import { useLocal } from "@/lib/storage";
+import { deleteWithUndo } from "@/lib/undo";
 import { t } from "@/lib/lang";
 
 export const Route = createFileRoute("/prayers/confession")({
@@ -75,7 +76,9 @@ function ConfessionPage() {
           </p>
           <Btn
             variant="ghost"
-            onClick={() => setChecks({})}
+            onClick={() =>
+              deleteWithUndo("sc.confession", () => true, t("Ticks cleared", "Nabura ang mga tsek"))
+            }
             disabled={count === 0}
             className="px-3"
           >

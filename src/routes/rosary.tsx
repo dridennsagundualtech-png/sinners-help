@@ -7,6 +7,7 @@ import { Btn, IconBtn, List, Page, Switch } from "@/components/app-ui";
 import { MYSTERY_SETS, mysteriesForDate, type MysterySetId } from "@/data/rosary";
 import { rosarySteps } from "@/lib/steps";
 import { useLocal } from "@/lib/storage";
+import { NO_ROSARY, ROSARY_KEY, rosaryLength, type RosaryProgress } from "@/lib/rosary-store";
 import { dateKey } from "@/lib/liturgy";
 import { undoToast } from "@/lib/toast";
 import { parseDay, useToday } from "@/lib/now";
@@ -22,42 +23,15 @@ export const Route = createFileRoute("/rosary")({
   component: RosaryPage,
 });
 
-interface Progress {
-  set: MysterySetId | null;
-  index: number;
-  /** The day it was begun (or the mysteries were chosen). */
-  day: string;
-  /** When the last step was taken. */
-  at?: number;
-  started: boolean;
-  litany: boolean;
-  stMichael: boolean;
-}
-
-const INIT: Progress = {
-  set: null,
-  index: 0,
-  day: "",
-  started: false,
-  litany: false,
-  stMichael: true,
-};
-
 function RosaryPage() {
   const hydrated = useHydrated();
-  const [p, setP] = useLocal<Progress>("sc.rosary", INIT);
+  const [p, setP] = useLocal<RosaryProgress>(ROSARY_KEY, NO_ROSARY);
   const now = useToday();
   const today = dateKey(now);
   const todaySet = hydrated ? mysteriesForDate(now) : "glorious";
   // One left unfinished on another day starts fresh with today's mysteries; one still being
   // prayed at midnight carries on.
-  const over = (x: Progress) =>
-    isOver(
-      x,
-      today,
-      x.index >=
-        rosarySteps(x.set ?? todaySet, { litany: x.litany, stMichael: x.stMichael }).length,
-    );
+  const over = (x: RosaryProgress) => isOver(x, today, x.index >= rosaryLength(x, now));
   const stale = hydrated && over(p);
   const setId: MysterySetId = p.set && !stale ? p.set : todaySet;
   const started = !stale && (p.started || p.index > 0);
@@ -67,11 +41,11 @@ function RosaryPage() {
   );
   const index = stale ? 0 : Math.min(p.index, steps.length);
 
-  const update = (patch: Partial<Progress>) =>
+  const update = (patch: Partial<RosaryProgress>) =>
     setP((prev) => {
       const fresh = prev.day === "" || over(prev);
       const next = {
-        ...INIT,
+        ...NO_ROSARY,
         ...prev,
         ...(fresh ? { index: 0, started: false, day: today } : {}),
         set: setId,

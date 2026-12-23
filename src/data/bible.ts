@@ -117,6 +117,50 @@ export function refLabel(key: string) {
   return `${name === "Psalms" ? "Psalm" : name} ${ch}:${v}`;
 }
 
+const order = new Map(BOOKS.map((b, i) => [b.id, i]));
+export function inBibleOrder(a: string, b: string): number {
+  const x = parseKey(a);
+  const y = parseKey(b);
+  return (order.get(x.book) ?? 99) - (order.get(y.book) ?? 99) || x.ch - y.ch || x.v - y.v;
+}
+
+/** Verses in Bible order, with those that follow each other joined: [[3:16, 3:17], [3:20]]. */
+export function verseRuns(keys: string[]): string[][] {
+  const runs: string[][] = [];
+  for (const key of [...keys].sort(inBibleOrder)) {
+    const run = runs[runs.length - 1];
+    const a = run && parseKey(run[run.length - 1]!);
+    const b = parseKey(key);
+    if (a && a.book === b.book && a.ch === b.ch && a.v + 1 === b.v) run.push(key);
+    else runs.push([key]);
+  }
+  return runs;
+}
+
+const lastVerse = (run: string[]) => (run.length > 1 ? `-${parseKey(run[run.length - 1]!).v}` : "");
+/** "John 3:16-18" */
+export const runLabel = (run: string[]) => refLabel(run[0]!) + lastVerse(run);
+
+/** "John 3:16-18, 21; Luke 1:5" */
+export function versesLabel(keys: string[]): string {
+  let out = "";
+  let chapter = "";
+  for (const run of verseRuns(keys)) {
+    const { book, ch, v } = parseKey(run[0]!);
+    if (chapter === `${book}.${ch}`) out += `, ${v}${lastVerse(run)}`;
+    else out += `${out && "; "}${runLabel(run)}`;
+    chapter = `${book}.${ch}`;
+  }
+  return out;
+}
+
+/** Search params that open the Bible at these verses. */
+export function openAt(run: string[]) {
+  const { book, ch, v } = parseKey(run[0]!);
+  const to = parseKey(run[run.length - 1]!).v;
+  return { book, ch, v, ...(to > v ? { to } : {}) };
+}
+
 export function useVerseText(key: string): string | undefined {
   const { book, ch, v } = parseKey(key);
   const b = useBookText(book);
@@ -192,6 +236,9 @@ export interface SearchHit {
   text: string;
 }
 
+/** For comparing words: small letters and one kind of apostrophe (the two Bibles differ). */
+export const plainText = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'");
+
 /**
  * Searches the whole Bible, book by book, so the screen stays responsive.
  * `onHits` receives the results found so far; returns all hits.
@@ -208,10 +255,12 @@ export async function searchBible(
     onHits?: (hits: SearchHit[], done: boolean) => void;
   } = {},
 ): Promise<SearchHit[]> {
-  const q = query.trim().toLowerCase();
+  const q = plainText(query.trim());
   const hits: SearchHit[] = [];
   if (q.length < 2) return hits;
   const tr = currentTranslation();
+  let shown = 0;
+  let rested = Date.now();
   for (const book of BOOKS) {
     if (signal?.aborted) return hits;
     let text: BookText;
@@ -222,13 +271,22 @@ export async function searchBible(
     }
     text.forEach((verses, ci) =>
       verses.forEach((t, vi) => {
-        if (hits.length < limit && t.toLowerCase().includes(q))
+        if (hits.length < limit && plainText(t).includes(q))
           hits.push({ key: verseKey(book.id, ci + 1, vi + 1), text: t });
       }),
     );
-    onHits?.([...hits], false);
     if (hits.length >= limit) break;
-    await new Promise((r) => setTimeout(r, 0));
+    const now = Date.now();
+    // A few updates a second are enough to see it working; more would only slow it down.
+    if (now - shown > 150) {
+      shown = now;
+      onHits?.([...hits], false);
+    }
+    // Let the phone draw and take the next letter typed.
+    if (now - rested > 24) {
+      await new Promise((r) => setTimeout(r, 0));
+      rested = Date.now();
+    }
   }
   onHits?.([...hits], true);
   return hits;
