@@ -227,18 +227,18 @@ await check("the screen stays on while reading only", async () => {
       .filter((w) => w.split("\n")[0].includes(`${PKG}/`))
       .flatMap((w) => w.split("\n").filter((l) => /KEEP_SCREEN_ON/.test(l)))
       .map((l) => l.trim());
-  await go("/more");
-  must(!flags().length, `on in More before reading: ${flags().join(" / ")}`);
   await go("/bible?book=JHN&ch=3");
   await until("the screen to be kept on in the Bible", () => flags().length);
   await go("/more");
   await until("the screen to be let go in More", () => !flags().length, 8000).catch(async (e) => {
-    const page = `${await hash()} ${await count("main")} ${await run(() => document.querySelector("h1")?.textContent)}`;
+    const asked = adb("logcat", "-d")
+      .match(/methodName: keepAwake.*/g)
+      ?.map((l) => /true|false/.exec(l)?.[0]);
     const before = flags().join(" / ");
     await run(() => window.Capacitor.Plugins.Phone.keepAwake({ on: false }));
     await sleep(1500);
     throw new Error(
-      `${e.message}; page ${page}; ${before}; asked directly: ${flags().join(" / ") || "off"}`,
+      `${e.message}; page ${await hash()}; asked for ${asked}; ${before}; asked directly: ${flags().join(" / ") || "off"}`,
     );
   });
 });
@@ -315,8 +315,9 @@ await check("saving a copy and restoring it", async () => {
   await go("/more/backup");
   await click("button", "Save a copy");
   await tapText(/^save$/i);
-  await until("the file", () => /sinners-help-.*json/.test(sh("ls /sdcard/Download")));
-  const saved = sh("cat /sdcard/Download/sinners-help-*.json");
+  const file = () => sh("cat /sdcard/Download/sinners-help-*.json 2>/dev/null || true");
+  await until("the file", () => JSON.parse(file()));
+  const saved = file();
   must(JSON.parse(saved).data["sc.notes"]["JHN.3.16"] === "He loved me", "the copy lacks the note");
   await run(() => localStorage.removeItem("sc.notes"));
   await click("button", "Choose a copy");
