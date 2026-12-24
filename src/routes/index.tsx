@@ -1,4 +1,4 @@
-import { AskFab } from "@/components/counsel-parts";
+import { AskBox } from "@/components/counsel-parts";
 import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { BellRing, Check, ChevronRight, Copy, Share2 } from "@/components/icons";
 import {
@@ -82,12 +82,12 @@ function TodayPage() {
       )}
 
       <VerseOfTheDay t={t} />
-      <TodayMass t={t} />
-      <TodayRosary t={t} />
       <PlanOfLife />
       <TodayPlans />
+      <TodayMass t={t} />
+      <TodayRosary t={t} />
+      <AskBox className="mt-9" />
       <ReminderPrompt />
-      <AskFab />
     </Page>
   );
 }
@@ -267,7 +267,7 @@ function PlanOfLife() {
                 className="flex w-16 shrink-0 items-center justify-center"
               >
                 <span
-                  className={`flex size-8 items-center justify-center rounded-full border-2 transition-colors ${done ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}
+                  className={`flex size-8 items-center justify-center rounded-full border-2 transition-colors ${done ? "border-primary bg-primary text-primary-foreground" : "border-control"}`}
                 >
                   {done && <Check className="size-5" aria-hidden />}
                 </span>
@@ -302,7 +302,7 @@ function PlanOfLife() {
             <li
               key={d.date.toISOString()}
               title={d.date.toLocaleDateString(LOCALE, { weekday: "long" })}
-              className={`size-3 rounded-full ${d.prayed ? "bg-primary" : "bg-input"} ${d.today ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
+              className={`size-3 rounded-full ${d.prayed ? "bg-primary" : "border-2 border-control"} ${d.today ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
             />
           ))}
         </ol>
@@ -351,6 +351,9 @@ function ReminderPrompt() {
           <Btn variant="ghost" onClick={() => setDismissed(true)}>
             {tr("No thanks", "Huwag na")}
           </Btn>
+          <Link to="/more/settings" search={{ open: "reminders" }} className={btnClass("ghost")}>
+            {tr("Other reminders", "Iba pang paalala")}
+          </Link>
         </div>
       </div>
     </section>

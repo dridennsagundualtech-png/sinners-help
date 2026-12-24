@@ -1,4 +1,4 @@
-import { Download, Trash2, X } from "@/components/icons";
+import { Check, Download, Trash2, X } from "@/components/icons";
 import { useEffect } from "react";
 import { Btn, ConfirmBtn, List, Section, Switch } from "@/components/app-ui";
 import { COUNSEL_KEY, useCounselHistory, useCounselPrefs } from "@/lib/counsel/history";
@@ -25,7 +25,7 @@ import { t } from "@/lib/lang";
 const mb = (n: number) => Math.round(n / (1024 * 1024));
 const gb = (megabytes: number) => (megabytes / 1024).toFixed(1);
 
-function Progress({
+export function Progress({
   loaded,
   total,
   label,
@@ -62,6 +62,14 @@ function Progress({
   );
 }
 
+function Downloaded() {
+  return (
+    <p className="mt-2 flex items-center gap-1.5 text-small">
+      <Check className="size-4 text-primary" aria-hidden /> {t("Downloaded", "Na-download na")}
+    </p>
+  );
+}
+
 /** The small AI (llm.ts): runs in the app on any phone. */
 function SmallAi() {
   const status = useAiStatus();
@@ -84,7 +92,7 @@ function SmallAi() {
         />
       ) : status.kind === "ready" || status.kind === "loading" ? (
         <>
-          <p className="mt-2 text-small">{t("Downloaded ✓", "Na-download na ✓")}</p>
+          <Downloaded />
           <ConfirmBtn
             className="mt-2"
             ask={t(
@@ -213,7 +221,7 @@ function LargerAi() {
 
       {status.kind === "ready" && (
         <>
-          <p className="mt-2 text-small">{t("Downloaded ✓", "Na-download na ✓")}</p>
+          <Downloaded />
           <ConfirmBtn
             className="mt-2"
             ask={t(

@@ -1,0 +1,41 @@
+name: Sinner's Help voices
+
+# Publishes the read-aloud voices as their own release, which the app downloads from Settings.
+# Runs once per tag: an existing release is never changed, because the app checks the files' SHA-256.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/pack-voices.sh"
+      - ".github/workflows/sinners-help-voices.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TAG: voices-1
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Is it published already?
+        id: have
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "yes=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Pack the voices
+        if: steps.have.outputs.yes != 'true'
+        run: bash scripts/pack-voices.sh
+      - name: Publish
+        if: steps.have.outputs.yes != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" voice-packs/supertonic.zip voice-packs/alan.zip \
+            --latest=false --target "$GITHUB_SHA" --title "Reading voices" \
+            --notes "Voices that the Sinner's Help app downloads by itself from Settings. You don't need these files: get the app from the latest release instead. Supertonic 3 (Grace, Gabriel) and Piper en_GB-alan-medium (Alan); licences are inside each file."

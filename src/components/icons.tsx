@@ -16,8 +16,6 @@ import UseAnimations, { type Animation, type EventProps } from "react-useanimati
 import book from "react-useanimations/lib/book";
 import bookOpen from "react-useanimations/lib/bookOpen";
 import bookmark from "react-useanimations/lib/bookmark";
-import check from "react-useanimations/lib/check";
-import checkBox from "react-useanimations/lib/checkBox";
 import chevronDown from "react-useanimations/lib/chevronDown";
 import chevronLeft from "react-useanimations/lib/chevronLeft";
 import chevronRight from "react-useanimations/lib/chevronRight";
@@ -28,8 +26,6 @@ import download from "react-useanimations/lib/download";
 import edit from "react-useanimations/lib/edit";
 import externalLink from "react-useanimations/lib/externalLink";
 import globe from "react-useanimations/lib/globe";
-import heart from "react-useanimations/lib/heart";
-import heart2 from "react-useanimations/lib/heart2";
 import info from "react-useanimations/lib/info";
 import loading from "react-useanimations/lib/loading";
 import menu from "react-useanimations/lib/menu";
@@ -40,7 +36,6 @@ import notification from "react-useanimations/lib/notification";
 import phone from "react-useanimations/lib/phone";
 import playPause from "react-useanimations/lib/playPause";
 import plusToX from "react-useanimations/lib/plusToX";
-import disc from "react-useanimations/lib/disc";
 import rotateCcw from "react-useanimations/lib/rotateCcw";
 import searchToX from "react-useanimations/lib/searchToX";
 import settings2 from "react-useanimations/lib/settings2";
@@ -147,14 +142,11 @@ export const ExternalLink = makeIcon(externalLink);
 export const MoreHorizontal = makeIcon(moreHorizontal);
 export const Menu = makeIcon(menu);
 
-// Tabs (no rosary or praying hands in the set: the nearest shapes)
+// Tabs
 export const Sun = makeIcon(sun);
 export const BookOpen = makeIcon(bookOpen);
-export const CircleDot = makeIcon(disc);
-export const HandHeart = makeIcon(heart2);
 
 // Actions
-export const Check = makeIcon(check);
 export const X = makeIcon(plusToX, { active: true });
 export const Plus = makeIcon(plusToX, { active: false });
 export const Minus = makeIcon(minus);
@@ -177,8 +169,6 @@ export const LoaderCircle = makeIcon(loading);
 
 // More and Settings
 export const BookHeart = makeIcon(book);
-export const HeartHandshake = makeIcon(heart);
-export const ListChecks = makeIcon(checkBox);
 export const Languages = makeIcon(globe);
 export const Info = makeIcon(info);
 export const Settings2 = makeIcon(settings2);
@@ -186,3 +176,15 @@ export const Moon = makeIcon(moon);
 export const Phone = makeIcon(phone);
 export const BellRing = makeIcon(notification);
 export const Circle = makeIcon(circle);
+
+// Drawn for this app, in the same line
+export {
+  RosaryIcon as Rosary,
+  PrayingHands,
+  ConfessionIcon as Confession,
+  Candle,
+  Checklist,
+  Smartphone,
+  Tick as Check,
+  CalendarIcon as Calendar,
+} from "./drawn-icons";

@@ -231,11 +231,7 @@ function Reader({ index, book, ch }: { index: EthiopicIndex; book: EthiopicBook;
               <ExtraBadge />
             </span>
           )}
-          <span className="block text-small">
-            {ETHIOPIC_NAME}
-            {" · "}
-            {index.sources[book.source] ?? book.source}
-          </span>
+          <span className="block text-small">{ETHIOPIC_NAME}</span>
           {book.id === "PSA" && hebrewPsalm(ch) !== String(ch) && (
             <span className="block text-small">
               {t(
@@ -300,6 +296,9 @@ function Reader({ index, book, ch }: { index: EthiopicIndex; book: EthiopicBook;
           </Link>
         )}
       </div>
+      <p className="mt-8 text-small text-muted-foreground">
+        {index.sources[book.source] ?? book.source}
+      </p>
     </Page>
   );
 }

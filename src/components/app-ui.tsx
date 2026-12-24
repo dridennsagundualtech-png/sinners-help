@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import {
   BookOpen,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleDot,
-  HandHeart,
+  Rosary,
+  PrayingHands,
   LoaderCircle,
   Menu,
   Square,
@@ -21,8 +22,8 @@ import { Words } from "./words";
 const TABS = [
   { to: "/", label: t("Today", "Ngayon"), icon: Sun, exact: true },
   { to: "/bible", label: t("Bible", "Bibliya"), icon: BookOpen, exact: false },
-  { to: "/rosary", label: t("Rosary", "Rosaryo"), icon: CircleDot, exact: false },
-  { to: "/prayers", label: t("Prayers", "Dasal"), icon: HandHeart, exact: false },
+  { to: "/rosary", label: t("Rosary", "Rosaryo"), icon: Rosary, exact: false },
+  { to: "/prayers", label: t("Prayers", "Dasal"), icon: PrayingHands, exact: false },
   { to: "/more", label: t("More", "Iba pa"), icon: Menu, exact: false },
 ] as const;
 
@@ -431,8 +432,75 @@ export function Row({
   );
 }
 
+/** A heading that opens and closes what is under it, with its current value in view. */
+export function Fold({
+  title,
+  value,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string;
+  value: ReactNode;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section className="border-b">
+      <h2>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          className="flex min-h-16 w-full items-center gap-3 py-3 text-left"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-serif text-heading font-semibold leading-tight">
+              {title}
+            </span>
+            {!open && <span className="mt-0.5 block text-muted-foreground">{value}</span>}
+          </span>
+          <ChevronDown
+            className={`size-5 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+            aria-hidden
+          />
+        </button>
+      </h2>
+      {open && <div className="pb-7 pt-1">{children}</div>}
+    </section>
+  );
+}
+
 export function List({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`card-surface divide-y overflow-hidden ${className}`}>{children}</div>;
+}
+
+/** One of a few choices, as a button that shows which is chosen. */
+export function Choice({
+  active,
+  onClick,
+  children,
+  className = "",
+  ...rest
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  className?: string;
+  "aria-label"?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      {...rest}
+      className={`flex min-h-14 items-center gap-2 rounded-xl border px-4 font-semibold ${active ? "border-foreground bg-card" : "border-transparent bg-secondary"} ${className}`}
+    >
+      {children}
+    </button>
+  );
 }
 
 export function Switch({
@@ -461,7 +529,7 @@ export function Switch({
       />
       <span
         aria-hidden
-        className="relative h-7 w-12 shrink-0 rounded-full bg-input transition-colors after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-card after:transition-transform peer-checked:bg-primary peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring"
+        className="relative h-7 w-12 shrink-0 rounded-full bg-control transition-colors after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-card after:transition-transform peer-checked:bg-primary peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring"
       />
     </label>
   );

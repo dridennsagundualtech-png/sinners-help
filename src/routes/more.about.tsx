@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Page } from "@/components/app-ui";
 import { SupportSection } from "@/components/support-section";
 import { TL, t } from "@/lib/lang";
+import { useAppVersion } from "@/lib/phone";
 
 export const Route = createFileRoute("/more/about")({
   component: AboutPage,
@@ -43,6 +44,7 @@ const TL_TEXT: typeof EN = {
 
 function AboutPage() {
   const c = TL ? TL_TEXT : EN;
+  const version = useAppVersion();
   return (
     <Page back={{ to: "/more", label: t("More", "Iba pa") }} title={t("About", "Tungkol")}>
       <article className="space-y-5 leading-relaxed">
@@ -67,6 +69,11 @@ function AboutPage() {
           <span className="block font-sans text-small text-muted-foreground">{c.role}</span>
         </p>
       </article>
+      {version && (
+        <p className="mt-10 text-small text-muted-foreground">
+          {t(`Version ${version}`, `Bersyon ${version}`)}
+        </p>
+      )}
     </Page>
   );
 }

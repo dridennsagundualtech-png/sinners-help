@@ -2,6 +2,7 @@
  * What the app asks of the phone itself (PhonePlugin.java). In a browser each has a web way of
  * doing it, or does nothing.
  */
+import { useEffect, useState } from "react";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
 interface PhonePlugin {
@@ -36,3 +37,16 @@ export async function saveFile(name: string, text: string): Promise<boolean> {
 
 /** Opens the phone's share screen with the file. Only in the Android app. */
 export const shareFile = (name: string, text: string) => Phone.shareFile({ name, text });
+
+/** "1.0.104" in the Android app, "" in a browser. */
+export function useAppVersion() {
+  const [version, setVersion] = useState("");
+  useEffect(() => {
+    if (!native()) return;
+    void import("@capacitor/app")
+      .then(({ App }) => App.getInfo())
+      .then((i) => setVersion(i.version))
+      .catch(() => undefined);
+  }, []);
+  return version;
+}

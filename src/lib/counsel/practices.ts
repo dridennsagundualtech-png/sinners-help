@@ -136,9 +136,16 @@ export function versePractices(
 ): PracticeSuggestion[] {
   const out: PracticeSuggestion[] = [];
   const have = (id: string) => out.some((x) => x.id === id);
+  const about = new Set(topics.flatMap((tp) => tp.actions));
   for (const p of passages) {
     const text = p.text.toLowerCase();
-    const rule = RULES.find((r) => r.test.test(text) && !have(r.code));
+    // A verse may speak of more than one thing (Matthew 6:12-14 forgives and names temptation):
+    // what the situation is about comes first, then what the verse says most often.
+    const weight = (r: Rule) =>
+      (about.has(r.code) ? 100 : 0) + (text.match(new RegExp(r.test, "g"))?.length ?? 0);
+    const rule = RULES.filter((r) => r.test.test(text) && !have(r.code)).sort(
+      (a, b) => weight(b) - weight(a),
+    )[0];
     const a = rule && actionFor(rule.code);
     if (rule && a) out.push({ ...a, why: rule.why(p.ref) });
     if (out.length >= max) return out;

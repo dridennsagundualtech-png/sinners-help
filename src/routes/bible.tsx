@@ -11,7 +11,7 @@ import {
 } from "@/components/icons";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Btn, IconBtn, ListenButton, Page, btnClass } from "@/components/app-ui";
-import { AskFab, PassageView } from "@/components/counsel-parts";
+import { AskBox, PassageView } from "@/components/counsel-parts";
 import { VerseActions, VerseSpan, useVersePicks } from "@/components/verse-actions";
 import { PRAYERS } from "@/data/prayers";
 import { BOOKS, bookById, type Testament } from "@/data/books";
@@ -24,6 +24,7 @@ import {
   useTranslation,
   verseKey,
   type SearchHit,
+  type TranslationId,
 } from "@/data/bible";
 import { useStayAwake } from "@/lib/awake";
 import { useBackCloses, useBackTo } from "@/lib/back";
@@ -119,7 +120,7 @@ function Library() {
         `${TRANSLATIONS[tr].name} · lahat ng 73 aklat (sa Ingles)`,
       )}
     >
-      <label className="flex min-h-12 items-center gap-2 rounded-xl border border-input bg-card px-4">
+      <label className="flex min-h-12 items-center gap-2 rounded-xl border border-control bg-card px-4">
         <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden />
         <input
           type="search"
@@ -154,6 +155,7 @@ function Library() {
       ) : (
         <>
           <ContinueReading />
+          <AskBox className="mt-3" />
           <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1" role="tablist">
             {(["OT", "NT"] as Testament[]).map((x) => (
               <button
@@ -195,7 +197,6 @@ function Library() {
           </ul>
         </>
       )}
-      <AskFab />
     </Page>
   );
 }
@@ -535,7 +536,7 @@ function Reader({
   const book = bookById(bookId)!;
   const verses = useChapter(bookId, ch);
   const [, setLast] = useLastRead();
-  const [tr] = useTranslation();
+  const [tr, setTr] = useTranslation();
   const { settings, bumpText } = useSettings();
   const sel = useVersePicks();
   useStayAwake();
@@ -605,7 +606,7 @@ function Reader({
           <button
             type="button"
             onClick={() => setPanel(panel === "text" ? null : "text")}
-            aria-label={l("Text size", "Laki ng teksto")}
+            aria-label={l("Text size and Bible", "Laki ng teksto at Bibliya")}
             aria-expanded={panel === "text"}
             className={`flex size-12 shrink-0 items-center justify-center rounded-full font-serif text-[22px] font-semibold ${panel === "text" ? "bg-secondary" : ""}`}
           >
@@ -635,6 +636,28 @@ function Reader({
             >
               <Plus className="size-5" aria-hidden />
             </IconBtn>
+          </div>
+        )}
+        {panel === "text" && (
+          <div
+            className="flex flex-wrap gap-2 px-4 pb-3"
+            role="group"
+            aria-label={l("Bible", "Bibliya")}
+          >
+            {(Object.keys(TRANSLATIONS) as TranslationId[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={tr === id}
+                onClick={() => {
+                  sel.clear();
+                  setTr(id);
+                }}
+                className={`min-h-11 flex-auto rounded-lg border px-3 py-1.5 text-small font-semibold ${tr === id ? "border-foreground bg-card" : "border-transparent bg-secondary"}`}
+              >
+                {TRANSLATIONS[id].name}
+              </button>
+            ))}
           </div>
         )}
         {picker && (

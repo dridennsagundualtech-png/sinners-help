@@ -4,12 +4,13 @@ import {
   BookOpen,
   Bookmark,
   Download,
-  HeartHandshake,
+  Candle,
   Info,
-  ListChecks,
+  Checklist,
   Settings2,
 } from "@/components/icons";
-import { List, Page, Row, Section } from "@/components/app-ui";
+import { Btn, List, Page, Row, Section, btnClass } from "@/components/app-ui";
+import { useState } from "react";
 import { ETHIOPIC_NAME, useEthiopicShown } from "@/data/ethiopic";
 import { PLANS } from "@/data/plans";
 import { usePlanProgress } from "@/lib/plans-store";
@@ -24,11 +25,21 @@ export const Route = createFileRoute("/more/")({
 function MorePage() {
   const { streak, days, best } = useStreak();
   const [progress] = usePlanProgress();
+  const [allPlans, setAllPlans] = useState(false);
+  const begun = PLANS.filter((p) => progress[p.id]);
+  const shown = allPlans ? PLANS : begun.length ? begun : PLANS.slice(0, 2);
   const week = lastWeek(days, useToday());
   const [ethiopic, setEthiopic] = useEthiopicShown();
 
   return (
-    <Page title={t("More", "Iba pa")}>
+    <Page
+      title={t("More", "Iba pa")}
+      action={
+        <Link to="/more/settings" className={btnClass("outline", "shrink-0 px-4")}>
+          <Settings2 className="size-5" aria-hidden /> {t("Settings", "Mga Setting")}
+        </Link>
+      }
+    >
       <section className="card-surface p-5">
         {days.length === 0 ? (
           <>
@@ -60,7 +71,7 @@ function MorePage() {
           {week.map((d) => (
             <li key={d.date.toISOString()} className="flex flex-col items-center gap-1.5">
               <span
-                className={`size-7 rounded-full ${d.prayed ? "bg-primary" : "bg-secondary"} ${d.today ? "ring-2 ring-primary ring-offset-2 ring-offset-card" : ""}`}
+                className={`size-7 rounded-full ${d.prayed ? "bg-primary" : "border-2 border-control"} ${d.today ? "ring-2 ring-primary ring-offset-2 ring-offset-card" : ""}`}
               />
               <span className="text-tab text-muted-foreground">
                 {d.date.toLocaleDateString(LOCALE, { weekday: "narrow" })}
@@ -72,7 +83,7 @@ function MorePage() {
 
       <Section title={t("Reading plans", "Mga plano sa pagbasa")}>
         <List>
-          {PLANS.map((p) => {
+          {shown.map((p) => {
             const done = progress[p.id]?.length ?? 0;
             const pct = Math.round((done / p.days.length) * 100);
             return (
@@ -100,6 +111,11 @@ function MorePage() {
             );
           })}
         </List>
+        {shown.length < PLANS.length && (
+          <Btn variant="quiet" className="mt-3 w-full" onClick={() => setAllPlans(true)}>
+            {t(`All ${PLANS.length} plans`, `Lahat ng ${PLANS.length} plano`)}
+          </Btn>
+        )}
       </Section>
 
       <Section
@@ -109,7 +125,7 @@ function MorePage() {
             type="button"
             onClick={() => setEthiopic(!ethiopic)}
             aria-expanded={ethiopic}
-            className="min-h-10 px-2 text-small font-semibold text-primary"
+            className="-mr-2 min-h-11 px-3 text-small font-semibold text-primary"
           >
             {ethiopic ? t("Hide", "Itago") : t("Show", "Ipakita")}
           </button>
@@ -152,7 +168,7 @@ function MorePage() {
           </Link>
           <Link to="/plan" className="block">
             <Row
-              icon={<ListChecks className="size-5" aria-hidden />}
+              icon={<Checklist className="size-5" aria-hidden />}
               title={t("Plan of life", "Plano ng buhay")}
               detail={t(
                 "The practices on your Today screen",
@@ -162,7 +178,7 @@ function MorePage() {
           </Link>
           <Link to="/more/intentions" className="block">
             <Row
-              icon={<HeartHandshake className="size-5" aria-hidden />}
+              icon={<Candle className="size-5" aria-hidden />}
               title={t("Prayer intentions", "Mga intensyon sa dasal")}
             />
           </Link>
@@ -180,16 +196,6 @@ function MorePage() {
               detail={t(
                 "Save a copy of your notes and highlights, or restore one",
                 "Mag-save ng kopya ng iyong mga tala at highlight, o ibalik ito",
-              )}
-            />
-          </Link>
-          <Link to="/more/settings" className="block">
-            <Row
-              icon={<Settings2 className="size-5" aria-hidden />}
-              title={t("Settings", "Mga Setting")}
-              detail={t(
-                "Language, voice, theme, text size, Bible, reminder, calendar",
-                "Wika, boses, tema, laki ng teksto, Bibliya, paalala, kalendaryo",
               )}
             />
           </Link>

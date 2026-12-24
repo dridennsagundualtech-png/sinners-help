@@ -56,7 +56,7 @@ export function IntentionsBox({ full = false }: { full?: boolean }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t("A person or a need", "Isang tao o pangangailangan")}
-          className="min-h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-3"
+          className="min-h-12 min-w-0 flex-1 rounded-xl border border-control bg-background px-3"
           aria-label={t("New intention", "Bagong intensyon")}
         />
         <button

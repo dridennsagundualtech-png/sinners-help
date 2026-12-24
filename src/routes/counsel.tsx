@@ -160,6 +160,7 @@ function CounselPage() {
 
   return (
     <Page
+      back={{ label: t("Back", "Bumalik") }}
       title={t("Ask Scripture", "Magtanong sa Kasulatan")}
       subtitle={t(
         "Tell what you are going through, in your own words. Everything stays on this phone.",
@@ -181,7 +182,7 @@ function CounselPage() {
             "For example: I keep losing my temper with my family",
             "Halimbawa: Lagi akong nagagalit sa pamilya ko",
           )}
-          className="w-full rounded-xl border border-input bg-card p-4 font-serif text-lead leading-snug"
+          className="w-full rounded-xl border border-control bg-card p-4 font-serif text-lead leading-snug"
           aria-label={t("What are you going through?", "Ano ang pinagdadaanan mo?")}
         />
         <Btn type="submit" className="mt-3 w-full" disabled={busy || !text.trim()}>

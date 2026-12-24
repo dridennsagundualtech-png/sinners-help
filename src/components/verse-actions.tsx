@@ -109,7 +109,7 @@ export function NoteEditor({ vkey, onDone }: { vkey: string; onDone: () => void 
         }}
         rows={3}
         autoFocus
-        className="w-full rounded-xl border border-input bg-background p-3"
+        className="w-full rounded-xl border border-control bg-background p-3"
         placeholder={t(
           "A private note, kept on this phone",
           "Pribadong tala, nasa teleponong ito lamang",
@@ -339,17 +339,19 @@ export function VerseSpan({
       }}
       className={`cursor-pointer scroll-mt-20 rounded-sm py-0.5 ${color ? HL_BG[color] : flash ? "bg-accent" : ""} ${selected ? "underline decoration-primary decoration-2 underline-offset-4" : ""}`}
     >
-      <sup className="mr-1 font-sans text-[0.62em] font-semibold text-rubric">{n}</sup>
+      <sup className={`mr-1 font-sans text-[0.62em] font-semibold ${color ? "" : "text-rubric"}`}>
+        {n}
+      </sup>
       {marks.includes(vkey) && (
         <Bookmark
-          className="mr-1 inline size-4 fill-rubric text-rubric"
+          className={`mr-1 inline size-4 ${color ? "fill-foreground" : "fill-rubric text-rubric"}`}
           aria-label={t("Bookmarked", "Naka-bookmark")}
         />
       )}
       <Words text={text} rid={rid} base={base ?? 0} />
       {notes[vkey] && (
         <NotebookPen
-          className="ml-1 inline size-4 text-rubric"
+          className={`ml-1 inline size-4 ${color ? "" : "text-rubric"}`}
           aria-label={t("Has note", "May tala")}
         />
       )}{" "}

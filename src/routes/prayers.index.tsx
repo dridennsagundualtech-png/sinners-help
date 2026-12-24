@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BookHeart, CircleDot, HeartHandshake, ListChecks, Moon } from "@/components/icons";
+import { Rosary, Confession, Checklist, Moon } from "@/components/icons";
 import { List, Page, Row, Section } from "@/components/app-ui";
 import { PRAYERS } from "@/data/prayers";
 import { GUIDES } from "@/data/practices";
@@ -34,14 +34,14 @@ function PrayersPage() {
       <List>
         <Link to="/prayers/chaplet" className="block">
           <Row
-            icon={<CircleDot className="size-5" aria-hidden />}
+            icon={<Rosary className="size-5" aria-hidden />}
             title={t("Divine Mercy Chaplet", "Koronilya ng Banal na Awa")}
             detail={t("On the beads, one prayer at a time", "Sa butil, isang dasal bawat isa")}
           />
         </Link>
         <Link to="/prayers/confession" className="block">
           <Row
-            icon={<HeartHandshake className="size-5" aria-hidden />}
+            icon={<Confession className="size-5" aria-hidden />}
             title={t("Going to Confession", "Pangungumpisal")}
             detail={t(
               "How to confess, and an examination of conscience",
@@ -61,7 +61,7 @@ function PrayersPage() {
         </Link>
         <Link to="/plan" className="block">
           <Row
-            icon={<ListChecks className="size-5" aria-hidden />}
+            icon={<Checklist className="size-5" aria-hidden />}
             title={t("Your plan of life", "Iyong plano ng buhay")}
             detail={t(
               "Choose the daily practices you want to keep",
@@ -93,7 +93,7 @@ function PrayersPage() {
         </Section>
       ))}
       <p className="mt-8 flex items-center gap-2 text-small text-muted-foreground">
-        <BookHeart className="size-5" aria-hidden />{" "}
+        <Rosary className="size-5" aria-hidden />{" "}
         {t("The Rosary has its own tab below.", "May sariling tab sa ibaba ang Rosaryo.")}
       </p>
     </Page>

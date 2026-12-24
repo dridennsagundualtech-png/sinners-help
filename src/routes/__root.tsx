@@ -9,7 +9,7 @@ import {
   useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { BottomNav, Toaster, NowReading } from "@/components/app-ui";
 import { useSettings } from "@/lib/settings";
 import { getToday } from "@/lib/today";
@@ -17,6 +17,9 @@ import { useToday } from "@/lib/now";
 import { useReminder } from "@/lib/reminder";
 import { startNative } from "@/lib/native";
 import { closeTopLayer } from "@/lib/back";
+import { textScaleOf } from "@/lib/text-scale";
+import { useWelcome } from "@/lib/welcome";
+import { Welcome } from "@/components/welcome";
 
 function NotFoundComponent() {
   return (
@@ -70,19 +73,37 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+const DARK = "(prefers-color-scheme: dark)";
+/** Whether the phone itself is set to dark. */
+function usePhoneDark() {
+  return useSyncExternalStore(
+    (cb) => {
+      const q = window.matchMedia(DARK);
+      q.addEventListener("change", cb);
+      return () => q.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(DARK).matches,
+    () => false,
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const { settings } = useSettings();
   const navigate = useNavigate();
   const today = useToday();
+  const [welcome, setWelcome] = useWelcome();
+  const phoneDark = usePhoneDark();
+  const dark = settings.theme === "phone" ? phoneDark : settings.theme === "dark";
 
   useLayoutEffect(() => {
     const h = document.documentElement;
-    h.classList.toggle("dark", settings.theme === "dark");
-    h.style.fontSize = `${settings.textScale * 100}%`;
-    h.style.setProperty("--text-scale", String(settings.textScale));
+    h.classList.toggle("dark", dark);
+    const scale = textScaleOf(settings.textScale);
+    h.style.fontSize = `${scale * 100}%`;
+    h.style.setProperty("--text-scale", String(scale));
     h.lang = LANG === "tl" ? "fil" : "en";
-  }, [settings.theme, settings.textScale]);
+  }, [dark, settings.textScale]);
 
   useLayoutEffect(() => {
     document.documentElement.dataset["lit"] = getToday(today, settings.calendar).color;
@@ -100,10 +121,21 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      {welcome === "open" ? (
+        <Welcome
+          onDone={() => {
+            setWelcome("done");
+            window.scrollTo(0, 0);
+          }}
+        />
+      ) : (
+        <>
+          <Outlet />
+          <NowReading />
+          <BottomNav />
+        </>
+      )}
       <Toaster />
-      <NowReading />
-      <BottomNav />
     </QueryClientProvider>
   );
 }

@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
 
 import androidx.activity.result.ActivityResult;
 import androidx.core.content.FileProvider;
@@ -29,10 +31,35 @@ import java.nio.charset.StandardCharsets;
  *   keepAwake({ on })          the screen stays on while praying or reading
  *   saveFile({ name, text })   Android's "save as" screen, for a backup → { saved }
  *   shareFile({ name, text })  Android's share screen with the backup as a file
+ * and the phone's font size (window.PhoneText).
  */
 @CapacitorPlugin(name = "Phone")
 public class PhonePlugin extends Plugin {
     private static final String JSON = "application/json";
+
+    /** The phone's font size, read by the page before its first paint (src/lib/text-scale.ts). */
+    private static class PhoneText {
+        private final float scale;
+
+        PhoneText(float scale) {
+            this.scale = scale;
+        }
+
+        @JavascriptInterface
+        public float scale() {
+            return scale;
+        }
+    }
+
+    /** Runs before the page loads. Changing the phone's font size starts the activity again. */
+    @Override
+    public void load() {
+        WebView web = getBridge().getWebView();
+        // The page grows its own words and makes room for them, so the WebView must not as well.
+        web.getSettings().setTextZoom(100);
+        web.addJavascriptInterface(
+                new PhoneText(getContext().getResources().getConfiguration().fontScale), "PhoneText");
+    }
 
     @PluginMethod
     public void keepAwake(PluginCall call) {

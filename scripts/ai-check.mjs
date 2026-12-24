@@ -29,6 +29,7 @@ page.on("console", (m) => {
   if (m.type() === "error" || m.type() === "warning")
     console.log(`console.${m.type()}:`, m.text().slice(0, 300));
 });
+await page.addInitScript(() => localStorage.setItem("sc.welcome", '"done"'));
 await page.goto(`${base}/#/counsel`, { waitUntil: "networkidle" });
 await page.evaluate(() =>
   localStorage.setItem("sc.counselPrefs", JSON.stringify({ keep: true, autoReflect: false })),

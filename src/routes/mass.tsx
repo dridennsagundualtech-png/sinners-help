@@ -31,6 +31,9 @@ const shift = (k: string, n: number) => {
   return dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
 };
 
+/** The Sunday after a day. */
+const sunday = (k: string) => shift(k, 7 - parseDay(k).getDay());
+
 // Books whose verse numbers differ between the Latin Vulgate (Douay-Rheims) and modern lectionaries.
 const RENUMBERED = new Set(["SIR", "TOB", "JDT", "EST"]);
 
@@ -83,7 +86,7 @@ function MassPage() {
         </>
       }
     >
-      <div className="-mt-2 mb-5 flex flex-wrap items-center gap-1">
+      <div className="-mt-2 mb-5 flex flex-wrap items-center gap-2">
         <IconBtn
           label={l("Previous day", "Nakaraang araw")}
           onClick={() => go(shift(key, -1))}
@@ -98,12 +101,13 @@ function MassPage() {
         >
           <ChevronRight className="size-5" aria-hidden />
         </IconBtn>
-        {!isToday && (
-          <Btn variant="ghost" onClick={() => go(todayKey)} className="px-3">
-            {l("Back to today", "Balik sa ngayon")}
-          </Btn>
-        )}
-        <span className="flex-1" />
+        <input
+          type="date"
+          value={key}
+          onChange={(e) => e.target.value && go(e.target.value)}
+          aria-label={l("Choose a date", "Pumili ng petsa")}
+          className="min-h-12 min-w-0 flex-1 basis-32 rounded-xl border border-control bg-card px-3"
+        />
         <IconBtn
           label={l("Share", "Ibahagi")}
           onClick={() =>
@@ -114,6 +118,14 @@ function MassPage() {
         >
           <Share2 className="size-5" aria-hidden />
         </IconBtn>
+        <Btn variant="quiet" onClick={() => go(sunday(key))} className="flex-1 px-3">
+          {l("Next Sunday", "Susunod na Linggo")}
+        </Btn>
+        {!isToday && (
+          <Btn variant="quiet" onClick={() => go(todayKey)} className="flex-1 px-3">
+            {l("Today", "Ngayon")}
+          </Btn>
+        )}
       </div>
 
       <p className="">{t.mass.about}</p>
@@ -129,7 +141,11 @@ function MassPage() {
 
       <p className="mt-6 text-small text-muted-foreground">
         {l("Text", "Teksto")}: {TRANSLATIONS[tr].name}.{" "}
-        <Link to="/more/settings" className="underline underline-offset-2">
+        <Link
+          to="/more/settings"
+          search={{ open: "bible" }}
+          className="inline-block py-2.5 underline underline-offset-4"
+        >
           {l("Change", "Palitan")}
         </Link>
       </p>
@@ -266,7 +282,7 @@ function ReadingBlock({
               role="radio"
               aria-checked={i === choice}
               onClick={() => setChoice(i)}
-              className={`min-h-10 rounded-full px-3 text-small font-medium ${i === choice ? "bg-foreground text-background" : "bg-secondary"}`}
+              className={`min-h-11 rounded-full px-4 text-small font-medium ${i === choice ? "bg-foreground text-background" : "bg-secondary"}`}
             >
               {o.note === "shorter"
                 ? l("Shorter form", "Maikling anyo")

@@ -84,7 +84,10 @@ function ExamenPage() {
               <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-rubric" />
               <span>
                 {l("Today's Gospel was", "Ang Ebanghelyo ngayon ay")}{" "}
-                <Link to="/mass" className="font-semibold text-primary underline-offset-2">
+                <Link
+                  to="/mass"
+                  className="inline-block py-2 font-semibold text-primary underline underline-offset-4"
+                >
                   {gospel}
                 </Link>
                 .{" "}
@@ -101,7 +104,7 @@ function ExamenPage() {
             "For a full examination before Confession, use",
             "Para sa buong pagsusuri bago mangumpisal, gamitin ang",
           )}{" "}
-          <Link to="/prayers/confession" className="underline underline-offset-2">
+          <Link to="/prayers/confession" className="inline-block py-2 underline underline-offset-4">
             {l("Going to Confession", "Pangungumpisal")}
           </Link>
           .
@@ -119,7 +122,7 @@ function ExamenPage() {
             "For example: be patient with my brother at breakfast",
             "Halimbawa: maging matiyaga sa aking kapatid sa almusal",
           )}
-          className="w-full rounded-xl border border-input bg-card p-3"
+          className="w-full rounded-xl border border-control bg-card p-3"
           aria-label={l("Resolution for tomorrow", "Pasya para bukas")}
         />
         <p className="mt-1 text-small text-muted-foreground">

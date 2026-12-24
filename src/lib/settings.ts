@@ -15,7 +15,8 @@ export interface Settings {
   /** App language. Changing it reloads the app (see lang.ts). */
   lang: Lang;
   voice: VoiceId;
-  theme: "light" | "dark";
+  /** "phone" follows the phone's own light or dark. */
+  theme: "light" | "dark" | "phone";
   textScale: number;
   /** Daily reminder "HH:MM", or "" for off. */
   reminder: string;

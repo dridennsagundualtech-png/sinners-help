@@ -57,15 +57,23 @@ export function PassageView({
   );
 }
 
-/** Floating "Ask Scripture" button, above the bottom tabs. */
-export function AskFab() {
+/** The way in to Ask Scripture from other pages: looks like the question box it opens. */
+export function AskBox({ className = "" }: { className?: string }) {
   return (
     <Link
       to="/counsel"
-      className="fixed bottom-[calc(var(--above-nav)+16px)] right-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-[0_8px_24px_-12px_rgb(0_0_0/0.6)] active:scale-[0.98]"
+      className={`flex min-h-14 items-center gap-3 rounded-xl border border-control bg-card px-4 py-3 ${className}`}
     >
-      <BookHeart className="size-5" aria-hidden />
-      {t("Ask Scripture", "Magtanong sa Kasulatan")}
+      <BookHeart className="size-5 shrink-0 text-primary" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold leading-snug">
+          {t("Ask Scripture", "Magtanong sa Kasulatan")}
+        </span>
+        <span className="block text-small text-muted-foreground">
+          {t("What are you going through?", "Ano ang pinagdadaanan mo?")}
+        </span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
     </Link>
   );
 }

@@ -9,13 +9,30 @@
     <script>
       // Apply the saved theme and text size before the first paint.
       try {
-        var s = JSON.parse(localStorage.getItem("sc.settings") || "{}");
-        var h = document.documentElement;
-        if (s.theme === "dark") h.classList.add("dark");
-        if (s.textScale) {
-          h.style.fontSize = s.textScale * 100 + "%";
-          h.style.setProperty("--text-scale", s.textScale);
+        var saved = localStorage.getItem("sc.settings");
+        // The very first time: the phone's language and theme, and the welcome screen (welcome.ts).
+        if (
+          !Object.keys(localStorage).some(function (k) {
+            return k.indexOf("sc.") === 0;
+          })
+        ) {
+          var tl = /^(tl|fil)\b/i.test(navigator.language || "");
+          saved = JSON.stringify({ lang: tl ? "tl" : "en", theme: "phone" });
+          localStorage.setItem("sc.settings", saved);
+          localStorage.setItem("sc.welcome", '"open"');
         }
+        var s = JSON.parse(saved || "{}");
+        var h = document.documentElement;
+        if (
+          s.theme === "dark" ||
+          (s.theme === "phone" && matchMedia("(prefers-color-scheme: dark)").matches)
+        )
+          h.classList.add("dark");
+        // As in src/lib/text-scale.ts.
+        var phone = (window.PhoneText && Number(window.PhoneText.scale())) || 1;
+        var scale = Math.min(2, (s.textScale || 1) * phone);
+        h.style.fontSize = scale * 100 + "%";
+        h.style.setProperty("--text-scale", scale);
       } catch (e) {}
     </script>
   </head>

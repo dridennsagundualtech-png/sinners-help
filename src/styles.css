@@ -58,6 +58,7 @@
   --color-destructive-foreground: var(--card);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-control: var(--control);
   --color-ring: var(--primary);
   --color-rubric: var(--rubric);
   --color-bead: var(--bead);
@@ -91,6 +92,8 @@
   --muted-foreground: #6b5f55;
   --border: #e1d6c3;
   --input: #d3c5ad;
+  /* Edges of things to fill in or switch (text boxes, circles to tick): 3:1 on every surface. */
+  --control: #8c7c66;
   --rubric: #9e2b25;
   --bead: #d6c8b0;
   --hl-yellow: #f3dd8b;
@@ -115,6 +118,7 @@
   --muted-foreground: #b3a794;
   --border: #3a3129;
   --input: #4a3f34;
+  --control: #857564;
   --rubric: #e8847a;
   --bead: #4a3f34;
   --hl-yellow: #6b5a1f;

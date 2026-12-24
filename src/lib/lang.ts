@@ -34,3 +34,10 @@ export const LOCALE = TL ? "fil-PH" : "en-US";
 export function localize<T extends object>(en: T, tl: Partial<T> | undefined): T {
   return TL && tl ? { ...en, ...tl } : en;
 }
+
+/** Saves the language and starts the app again: every screen reads it once at the start. */
+export function setLang(lang: Lang) {
+  const saved: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "{}");
+  window.localStorage.setItem(KEY, JSON.stringify({ ...(saved as object), lang }));
+  window.location.reload();
+}
