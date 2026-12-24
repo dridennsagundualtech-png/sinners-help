@@ -2,7 +2,7 @@
  * Phone-only features of the Android app. Every function is a no-op in a browser.
  * - tick(): a light vibration per bead
  * - shareNative(): the Android share sheet
- * - daily reminder notifications with each day's Mass and verse (scheduled ahead, offline)
+ * - reminder notifications: the day's Mass and verse, and times of prayer (scheduled ahead, offline)
  * - home-screen widget data ("widget.days", read by TodayWidget.java)
  * - links from the widget and notifications into the app
  */
@@ -12,6 +12,8 @@ import { readLocal } from "./storage";
 import { DEFAULT_SETTINGS, SETTINGS_KEY, type Settings } from "./settings";
 import { dateKey } from "./liturgy";
 import { closeTopLayer } from "./back";
+import { REMINDER_IDS, plannedReminders } from "./reminders";
+import { practicesOn } from "./streak";
 import { checkDay } from "./now";
 import { rankText, seasonName } from "./mass-day";
 import { t as tr } from "./lang";
@@ -47,7 +49,6 @@ export async function shareNative(text: string): Promise<boolean> {
 }
 
 const WIDGET_DAYS = 120;
-const NOTIFY_DAYS = 60;
 
 /** Writes the next months of Today content for the home-screen widget. */
 export async function updateWidget() {
@@ -74,46 +75,58 @@ export async function updateWidget() {
   await WidgetBridge.refresh().catch(() => undefined);
 }
 
-const REMINDER_IDS = Array.from({ length: NOTIFY_DAYS }, (_, i) => 1000 + i);
+type ReminderState = "on" | "off" | "denied";
+let scheduled = "";
+let scheduling: Promise<unknown> = Promise.resolve();
+/** Schedules the reminders of Settings for the next two months (lib/reminders.ts), one call at a time. */
+export function scheduleReminders(ask = false): Promise<ReminderState> {
+  if (!isNative()) return Promise.resolve("off");
+  const next = scheduling.then(() => schedule(ask));
+  scheduling = next.catch(() => undefined);
+  return next;
+}
 
-/** Schedules the daily reminder for the next two months, one notification per day. */
-export async function scheduleReminders(ask = false): Promise<"on" | "off" | "denied"> {
-  if (!isNative()) return "off";
+async function schedule(ask: boolean): Promise<ReminderState> {
+  const now = new Date();
+  const settings = settingsNow();
+  const planned = plannedReminders(settings, now, practicesOn(now));
+  // Coming back to the app on the same day changes nothing: leave them as they are.
+  const same = JSON.stringify(planned);
+  if (!ask && planned.length && same === scheduled) return "on";
   const { LocalNotifications } = await import("@capacitor/local-notifications");
-  const { reminder, calendar } = settingsNow();
+  scheduled = "";
   await LocalNotifications.cancel({ notifications: REMINDER_IDS.map((id) => ({ id })) }).catch(
     () => undefined,
   );
-  if (!reminder) return "off";
+  if (!planned.length) return "off";
   let perm = await LocalNotifications.checkPermissions();
   if (perm.display !== "granted" && ask) perm = await LocalNotifications.requestPermissions();
   if (perm.display !== "granted") return "denied";
   await LocalNotifications.createChannel({
     id: "daily",
-    name: tr("Daily reminder", "Araw-araw na paalala"),
-    description: tr("Today's Mass and verse", "Ang Misa at talata ngayon"),
+    name: tr("Reminders", "Mga paalala"),
+    description: tr("Today's Mass and times of prayer", "Ang Misa ngayon at mga oras ng dasal"),
     importance: 3,
   }).catch(() => undefined);
-  const [h, m] = reminder.split(":").map(Number);
-  const now = new Date();
-  const notifications = [];
-  for (let i = 0; i < NOTIFY_DAYS; i++) {
-    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, h ?? 7, m ?? 0);
-    if (at.getTime() <= now.getTime() + 30000) continue;
-    const t = getToday(at, calendar);
-    notifications.push({
-      id: REMINDER_IDS[i]!,
+  // Without the phone's permission for exact alarms, asking for them opens its settings screen
+  // each time. A reminder a few minutes late is better.
+  const exact = await LocalNotifications.checkExactNotificationSetting()
+    .then((r) => r.exact_alarm === "granted")
+    .catch(() => false);
+  await LocalNotifications.schedule({
+    notifications: planned.map((p) => ({
+      id: p.id,
       channelId: "daily",
-      title: t.mass.title,
-      body: `“${t.verse.text}” ${t.verse.ref}`,
-      largeBody: `${t.mass.about}\n\n“${t.verse.text}” ${t.verse.ref}\n\n${tr("Rosary", "Rosaryo")}: ${t.mysteries.name}`,
-      summaryText: t.notes[0] ?? seasonName(t.season),
-      schedule: { at, allowWhileIdle: true },
+      title: p.title,
+      body: p.body,
+      ...(p.more ? { largeBody: p.more, summaryText: p.summary } : {}),
+      isExactNotification: exact,
+      schedule: { at: p.at, allowWhileIdle: true },
       smallIcon: "ic_stat_cross",
-      extra: { route: "/" },
-    });
-  }
-  if (notifications.length) await LocalNotifications.schedule({ notifications });
+      extra: { route: p.route },
+    })),
+  });
+  scheduled = same;
   return "on";
 }
 
@@ -164,6 +177,12 @@ export async function startNative(navigate: (to: string) => void) {
     if (route) navigate(route);
   }).catch(() => undefined);
 
+  // A prayer already prayed is not asked for again today.
+  let ticked: ReturnType<typeof setTimeout> | undefined;
+  window.addEventListener("sc-prayed", () => {
+    clearTimeout(ticked);
+    ticked = setTimeout(() => void scheduleReminders(), 800);
+  });
   void syncStatusBar();
   new MutationObserver(() => void syncStatusBar()).observe(document.documentElement, {
     attributes: true,

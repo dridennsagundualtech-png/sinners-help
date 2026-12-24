@@ -1,7 +1,16 @@
 import { AskFab } from "@/components/counsel-parts";
 import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { BellRing, Check, ChevronRight, Copy, Share2 } from "@/components/icons";
-import { Btn, IconBtn, ListenButton, Page, Section, btnClass } from "@/components/app-ui";
+import {
+  Btn,
+  IconBtn,
+  List,
+  ListenButton,
+  Page,
+  Row,
+  Section,
+  btnClass,
+} from "@/components/app-ui";
 import { getToday } from "@/lib/today";
 import { copyText, shareText } from "@/lib/share";
 import { encouragement, lastWeek, togglePath, useStreak } from "@/lib/streak";
@@ -9,6 +18,7 @@ import { useSettings } from "@/lib/settings";
 import { usePassage } from "@/data/bible";
 import { practiceById } from "@/data/practices";
 import { useToday } from "@/lib/now";
+import { daysToRead, readingsLabel, usePlanProgress } from "@/lib/plans-store";
 import { resolutionFor, useResolution } from "@/lib/resolution";
 import { useLocal } from "@/lib/storage";
 import { isNative, scheduleReminders } from "@/lib/native";
@@ -75,6 +85,7 @@ function TodayPage() {
       <TodayMass t={t} />
       <TodayRosary t={t} />
       <PlanOfLife />
+      <TodayPlans />
       <ReminderPrompt />
       <AskFab />
     </Page>
@@ -82,6 +93,35 @@ function TodayPage() {
 }
 
 type T = ReturnType<typeof getToday>;
+
+/** The next day of each reading plan that has been begun. */
+function TodayPlans() {
+  const [progress] = usePlanProgress();
+  const days = daysToRead(progress);
+  if (!days.length) return null;
+  return (
+    <Section title={tr("Reading plan", "Plano sa pagbasa")}>
+      <List>
+        {days.map((d) => (
+          <Link
+            key={d.plan.id}
+            to="/bible"
+            search={{ book: d.readings[0]!.book, ch: d.readings[0]!.chapter }}
+            className="block"
+          >
+            <Row
+              title={readingsLabel(d.readings)}
+              detail={tr(
+                `${d.plan.name} · Day ${d.day + 1} of ${d.plan.days.length}`,
+                `${d.plan.name} · Araw ${d.day + 1} sa ${d.plan.days.length}`,
+              )}
+            />
+          </Link>
+        ))}
+      </List>
+    </Section>
+  );
+}
 
 function VerseOfTheDay({ t }: { t: T }) {
   const verses = usePassage([verseSpan(t.verse.key)]);

@@ -91,7 +91,7 @@ function RootComponent() {
   useEffect(() => {
     void startNative((to) => void navigate({ to }));
   }, [navigate]);
-  useReminder(settings.reminder, settings.reminderFor);
+  useReminder(settings);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeTopLayer();
     window.addEventListener("keydown", onKey);

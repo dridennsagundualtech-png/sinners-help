@@ -8,6 +8,9 @@ export type VoiceId = "grace" | "gabriel" | "alan" | "phone";
 /** The bundled neural voices. */
 export type NeuralVoice = Exclude<VoiceId, "phone">;
 
+/** Reminders beside the daily one (lib/reminders.ts). */
+export type AlarmId = "angelus" | "mercy" | "rosary" | "night";
+
 export interface Settings {
   /** App language. Changing it reloads the app (see lang.ts). */
   lang: Lang;
@@ -16,7 +19,8 @@ export interface Settings {
   textScale: number;
   /** Daily reminder "HH:MM", or "" for off. */
   reminder: string;
-  reminderFor: "readings" | "rosary" | "prayer";
+  /** The other reminders, "HH:MM" each; missing or "" is off. */
+  alarms: Partial<Record<AlarmId, string>>;
   /** "any": one practice counts as a day of prayer. "full": every practice in the plan. */
   goal: "any" | "full";
   voiceRate: number;
@@ -39,7 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "light",
   textScale: 1,
   reminder: "",
-  reminderFor: "readings",
+  alarms: {},
   goal: "any",
   voiceRate: 0.9,
   plan: DEFAULT_PLAN,

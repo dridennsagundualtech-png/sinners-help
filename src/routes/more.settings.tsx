@@ -14,6 +14,7 @@ import { TRANSLATIONS, useTranslation, type TranslationId } from "@/data/bible";
 import { ETHIOPIC_NAME } from "@/data/ethiopic";
 import { isNative, scheduleReminders, updateWidget } from "@/lib/native";
 import { LANG, t, type Lang } from "@/lib/lang";
+import { REMINDERS, setTimeOf, timeOf, type Reminder } from "@/lib/reminders";
 import {
   naturalVoices,
   openVoiceInstall,
@@ -106,6 +107,44 @@ function Choice({
     >
       {children}
     </button>
+  );
+}
+
+function ReminderRow({
+  reminder: r,
+  time,
+  onTime,
+}: {
+  reminder: Reminder;
+  time: string;
+  onTime: (time: string) => void;
+}) {
+  // The time last chosen, for turning it off and on again.
+  const [last, setLast] = useState(time || r.time);
+  return (
+    <div>
+      <Switch
+        label={r.name}
+        detail={r.detail}
+        checked={!!time}
+        onChange={(on) => onTime(on ? last : "")}
+      />
+      {time && (
+        <div className="px-4 pb-4">
+          <input
+            type="time"
+            value={time}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              setLast(e.target.value);
+              onTime(e.target.value);
+            }}
+            className="min-h-12 w-full rounded-xl border border-input bg-background px-4"
+            aria-label={t(`Time: ${r.name}`, `Oras: ${r.name}`)}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -276,37 +315,33 @@ function SettingsPage() {
         </p>
       </Section>
 
-      <Section title={t("Daily reminder", "Araw-araw na paalala")}>
+      <Section title={t("Reminders", "Mga paalala")}>
         <p className="mb-3 text-muted-foreground">
           {native
             ? t(
-                "A notification each day with what the Mass is about and the verse of the day. Works without internet.",
-                "Isang notification araw-araw tungkol sa Misa at sa talata ng araw. Gumagana kahit walang internet.",
+                "Notifications that work without internet. A prayer you have already ticked today is not asked for again.",
+                "Mga notification na gumagana kahit walang internet. Hindi na ipaaalala ang dasal na natsekan mo na ngayon.",
               )
             : t(
-                "In the Android app this sends a daily notification. In a browser it only appears while the app is open.",
-                "Sa Android app, nagpapadala ito ng notification araw-araw. Sa browser, lumalabas lang ito habang bukas ang app.",
+                "In the Android app these are notifications. In a browser they appear only while the app is open.",
+                "Sa Android app, mga notification ang mga ito. Sa browser, lumalabas lang ang mga ito habang bukas ang app.",
               )}
         </p>
-        <div className="flex flex-wrap gap-3">
-          <input
-            type="time"
-            value={settings.reminder}
-            onChange={(e) => void setReminder({ reminder: e.target.value })}
-            className="min-h-12 flex-1 rounded-xl border border-input bg-card px-4"
-            aria-label={t("Reminder time", "Oras ng paalala")}
-          />
-          {settings.reminder ? (
-            <Btn variant="outline" onClick={() => void setReminder({ reminder: "" })}>
-              {t("Turn off", "I-off")}
-            </Btn>
-          ) : (
-            <Btn onClick={() => void setReminder({ reminder: "07:00" })}>
-              {t("Turn on", "I-on")}
-            </Btn>
-          )}
-        </div>
-        {reminderState && <p className="mt-3 text-rubric">{reminderState}</p>}
+        <List>
+          {REMINDERS.map((r) => (
+            <ReminderRow
+              key={r.id}
+              reminder={r}
+              time={timeOf(settings, r.id)}
+              onTime={(time) => void setReminder(setTimeOf(settings, r.id, time))}
+            />
+          ))}
+        </List>
+        {reminderState && (
+          <p role="alert" className="mt-3 text-rubric">
+            {reminderState}
+          </p>
+        )}
       </Section>
 
       <Section title={t("Church calendar", "Kalendaryo ng Simbahan")}>

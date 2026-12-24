@@ -1,8 +1,15 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Btn, Page } from "@/components/app-ui";
-import { bookById } from "@/data/books";
-import { planById, type PlanReading } from "@/data/plans";
-import { usePlanProgress } from "@/lib/plans-store";
+import { planById } from "@/data/plans";
+import {
+  beginPlan,
+  finishDay,
+  nextDay,
+  readingsLabel,
+  restartPlan,
+  toggleDay,
+  usePlanProgress,
+} from "@/lib/plans-store";
 import { t } from "@/lib/lang";
 
 export const Route = createFileRoute("/more/plans/$id")({
@@ -14,40 +21,13 @@ export const Route = createFileRoute("/more/plans/$id")({
   component: PlanPage,
 });
 
-function label(rs: PlanReading[]) {
-  const parts: string[] = [];
-  let i = 0;
-  while (i < rs.length) {
-    let j = i;
-    const a = rs[i]!;
-    while (
-      j + 1 < rs.length &&
-      rs[j + 1]!.book === a.book &&
-      rs[j + 1]!.chapter === rs[j]!.chapter + 1
-    )
-      j++;
-    const name = bookById(a.book)?.name ?? a.book;
-    parts.push(j > i ? `${name} ${a.chapter}–${rs[j]!.chapter}` : `${name} ${a.chapter}`);
-    i = j + 1;
-  }
-  return parts.join(", ");
-}
-
 function PlanPage() {
   const { id } = Route.useLoaderData();
   const plan = planById(id)!;
-  const [progress, setProgress] = usePlanProgress();
+  const [progress] = usePlanProgress();
   const done = new Set(progress[id] ?? []);
-  const nextDay = plan.days.findIndex((_, i) => !done.has(i));
-  const nextRs = nextDay >= 0 ? plan.days[nextDay]! : [];
-  const first = nextRs[0];
-  const toggle = (i: number) =>
-    setProgress((p) => {
-      const cur = new Set(p[id] ?? []);
-      if (cur.has(i)) cur.delete(i);
-      else cur.add(i);
-      return { ...p, [id]: [...cur].sort((a, b) => a - b) };
-    });
+  const next = nextDay(plan, progress);
+  const first = next?.readings[0];
 
   return (
     <Page
@@ -58,21 +38,24 @@ function PlanPage() {
         `${plan.description} ${done.size} sa ${plan.days.length} araw ang tapos na.`,
       )}
     >
-      {nextDay >= 0 && first && (
+      {next && first && (
         <div className="card-surface mb-4 p-5">
           <p className="rubric">
-            {t("Next · Day", "Susunod · Araw")} {nextDay + 1}
+            {t("Next · Day", "Susunod · Araw")} {next.day + 1}
           </p>
-          <p className="mt-1 font-serif text-xl font-semibold">{label(nextRs)}</p>
-          <div className="mt-4 flex gap-3">
+          <p className="mt-1 font-serif text-heading font-semibold">
+            {readingsLabel(next.readings)}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
             <Link
               to="/bible"
               search={{ book: first.book, ch: first.chapter }}
+              onClick={() => beginPlan(id)}
               className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground active:scale-[0.98]"
             >
               {t("Read", "Basahin")}
             </Link>
-            <Btn variant="outline" onClick={() => toggle(nextDay)}>
+            <Btn variant="outline" onClick={() => finishDay(next)}>
               {t("Mark done", "Tapos na")}
             </Btn>
           </div>
@@ -86,18 +69,23 @@ function PlanPage() {
                 type="checkbox"
                 className="size-6 shrink-0 accent-primary"
                 checked={done.has(i)}
-                onChange={() => toggle(i)}
+                onChange={() => toggleDay(id, i)}
               />
               <span className="w-16 shrink-0 text-muted-foreground">
                 {t("Day", "Araw")} {i + 1}
               </span>
               <span className={done.has(i) ? "text-muted-foreground line-through" : ""}>
-                {label(rs)}
+                {readingsLabel(rs)}
               </span>
             </label>
           </li>
         ))}
       </ul>
+      {done.size > 0 && (
+        <Btn variant="outline" className="mt-6 w-full" onClick={() => restartPlan(id)}>
+          {t("Start this plan over", "Simulan muli ang planong ito")}
+        </Btn>
+      )}
     </Page>
   );
 }

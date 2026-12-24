@@ -33,6 +33,7 @@ function record(date: Date, items: PathItem[]) {
   const all = readLocal<Record<string, PathItem[]>>(PATH_KEY, {});
   const k = dateKey(date);
   writeLocal(PATH_KEY, { ...all, [k]: items });
+  window.dispatchEvent(new Event("sc-prayed"));
   const { goal, plan } = currentSettings();
   const days = readLocal<string[]>(STREAK_KEY, []);
   const met = goalMet(items, goal, plan);
@@ -44,18 +45,19 @@ function record(date: Date, items: PathItem[]) {
     );
 }
 
-const itemsOn = (date: Date) =>
+/** The practices ticked on a day. */
+export const practicesOn = (date: Date) =>
   readLocal<Record<string, PathItem[]>>(PATH_KEY, {})[dateKey(date)] ?? [];
 
 /** Ticks a practice for today (the app calls this when you finish a prayer). */
 export function markPath(item: PathItem, date = new Date()) {
-  const items = itemsOn(date);
+  const items = practicesOn(date);
   if (!items.includes(item)) record(date, [...items, item]);
 }
 
 /** Ticks or unticks a practice by hand. */
 export function togglePath(item: PathItem, date = new Date()) {
-  const items = itemsOn(date);
+  const items = practicesOn(date);
   record(date, items.includes(item) ? items.filter((i) => i !== item) : [...items, item]);
 }
 

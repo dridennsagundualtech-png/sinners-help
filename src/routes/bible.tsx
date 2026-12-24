@@ -1,8 +1,16 @@
-import { useStayAwake } from "@/lib/awake";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, Search, X } from "@/components/icons";
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Minus,
+  Plus,
+  Search,
+  X,
+} from "@/components/icons";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { IconBtn, ListenButton, Page, btnClass } from "@/components/app-ui";
+import { Btn, IconBtn, ListenButton, Page, btnClass } from "@/components/app-ui";
 import { AskFab, PassageView } from "@/components/counsel-parts";
 import { VerseActions, VerseSpan, useVersePicks } from "@/components/verse-actions";
 import { PRAYERS } from "@/data/prayers";
@@ -17,9 +25,11 @@ import {
   verseKey,
   type SearchHit,
 } from "@/data/bible";
+import { useStayAwake } from "@/lib/awake";
 import { useBackCloses, useBackTo } from "@/lib/back";
 import { useBestMatches, useWordSearch } from "@/lib/bible-search";
 import { useLastRead } from "@/lib/bible-store";
+import { daysToRead, finishDay, readingsLabel, usePlanProgress } from "@/lib/plans-store";
 import { findRefs, refName, type FoundRef } from "@/lib/find-ref";
 import { TEXT_SCALES, textSizeName, useSettings } from "@/lib/settings";
 import { useStartAt } from "@/lib/start-at";
@@ -462,6 +472,51 @@ function topVerse(book: string, ch: number): number {
   return 0;
 }
 
+/** At the end of a chapter that belongs to the next day of a plan: what comes next in it. */
+function PlanCard({ bookId, ch }: { bookId: string; ch: number }) {
+  const [progress] = usePlanProgress();
+  const here = daysToRead(progress).filter((d) =>
+    d.readings.some((r) => r.book === bookId && r.chapter === ch),
+  );
+  return here.map((d) => {
+    const i = d.readings.findIndex((r) => r.book === bookId && r.chapter === ch);
+    const next = d.readings[i + 1];
+    return (
+      <section key={d.plan.id} className="card-surface mt-10 p-5">
+        <h2 className="font-semibold">
+          {d.plan.name} · {l("Day", "Araw")} {d.day + 1}
+        </h2>
+        <p className="mt-1 text-muted-foreground">
+          {readingsLabel(d.readings)}
+          {d.readings.length > 1 &&
+            l(
+              ` · chapter ${i + 1} of ${d.readings.length}`,
+              ` · kabanata ${i + 1} sa ${d.readings.length}`,
+            )}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          {next && (
+            <Link
+              to="/bible"
+              search={{ book: next.book, ch: next.chapter }}
+              className={btnClass("primary", "flex-1")}
+            >
+              {l("Read", "Basahin ang")} {readingsLabel([next])}
+            </Link>
+          )}
+          <Btn
+            variant={next ? "outline" : "primary"}
+            className="flex-1"
+            onClick={() => finishDay(d)}
+          >
+            <Check className="size-5" aria-hidden /> {l("Mark day done", "Tapos na ang araw")}
+          </Btn>
+        </div>
+      </section>
+    );
+  });
+}
+
 function Reader({
   bookId,
   ch,
@@ -639,6 +694,8 @@ function Reader({
             )}
           </div>
         )}
+
+        {verses && <PlanCard bookId={bookId} ch={ch} />}
 
         <div className="mt-10 flex flex-wrap justify-between gap-3">
           {prev ? (

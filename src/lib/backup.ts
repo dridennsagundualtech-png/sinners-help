@@ -184,14 +184,18 @@ function cleanSettings(v: unknown) {
     voice: ["grace", "gabriel", "alan", "phone"],
     theme: ["light", "dark", "phone"],
     textScale: TEXT_SCALES,
-    reminderFor: ["readings", "rosary", "prayer"],
     goal: ["any", "full"],
     voiceRate: [0.75, 0.9, 1.05],
     stayAwake: [true, false],
   };
   const out = dict<unknown>(v, (k, x) => !!oneOf[k as keyof typeof oneOf]?.includes(x));
-  const reminder = v["reminder"];
-  if (isText(reminder) && /^(\d\d:\d\d)?$/.test(reminder)) out["reminder"] = reminder;
+  const isTime = (x: unknown) => isText(x) && /^(([01]\d|2[0-3]):[0-5]\d)?$/.test(x);
+  if (isTime(v["reminder"])) out["reminder"] = v["reminder"];
+  const alarms = dict(
+    v["alarms"],
+    (k, x) => ["angelus", "mercy", "rosary", "night"].includes(k) && isTime(x),
+  );
+  if (Object.keys(alarms).length) out["alarms"] = alarms;
   if (Array.isArray(v["plan"])) out["plan"] = v["plan"].filter(isPractice);
   const calendar = dict(v["calendar"], (k, x) => k in DEFAULT_CALENDAR && typeof x === "boolean");
   out["calendar"] = { ...DEFAULT_CALENDAR, ...calendar };
