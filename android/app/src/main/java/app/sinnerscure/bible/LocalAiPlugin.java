@@ -12,12 +12,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.RandomAccessFile;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -90,10 +85,11 @@ public class LocalAiPlugin extends Plugin {
             String lastError = "No link worked";
             for (int i = 0; i < urls.length() && !cancelDownload; i++) {
                 try {
-                    fetch(urls.getString(i), part);
+                    Downloads.fetch(urls.getString(i), part, () -> cancelDownload,
+                            (have, total) -> notifyListeners("download", progress("download", have, total)));
                     if (cancelDownload) break;
                     notifyListeners("download", progress("checking", part.length(), part.length()));
-                    if (!sha.equalsIgnoreCase(sha256(part))) {
+                    if (!sha.equalsIgnoreCase(Downloads.sha256(part))) {
                         //noinspection ResultOfMethodCallIgnored
                         part.delete();
                         lastError = "The downloaded file was damaged; please try again.";
@@ -120,52 +116,6 @@ public class LocalAiPlugin extends Plugin {
         p.put("received", received);
         p.put("total", total);
         return p;
-    }
-
-    private void fetch(String link, File part) throws IOException {
-        long have = part.exists() ? part.length() : 0;
-        HttpURLConnection c = (HttpURLConnection) new URL(link).openConnection();
-        c.setInstanceFollowRedirects(true);
-        c.setConnectTimeout(20000);
-        c.setReadTimeout(60000);
-        if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
-        int code = c.getResponseCode();
-        if (code == 416) return; // already complete
-        if (code != 200 && code != 206) throw new IOException("Download failed (" + code + ")");
-        if (code == 200) have = 0; // the server ignored the range: start again
-        long total = have + Math.max(c.getContentLengthLong(), 0);
-        try (InputStream in = c.getInputStream();
-             RandomAccessFile out = new RandomAccessFile(part, "rw")) {
-            out.setLength(have);
-            out.seek(have);
-            byte[] buf = new byte[1 << 16];
-            long last = 0;
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                if (cancelDownload) return;
-                out.write(buf, 0, n);
-                have += n;
-                long now = System.currentTimeMillis();
-                if (now - last > 400) {
-                    last = now;
-                    notifyListeners("download", progress("download", have, total));
-                }
-            }
-        } finally {
-            c.disconnect();
-        }
-    }
-
-    private static String sha256(File f) throws Exception {
-        MessageDigest md = MessageDigest.getInstance("SHA-256");
-        try (InputStream in = new java.io.FileInputStream(f)) {
-            byte[] buf = new byte[1 << 16];
-            int n;
-            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
-        }
-        StringBuilder sb = new StringBuilder();
-        for (byte b : md.digest()) sb.append(String.format("%02x", b));
-        return sb.toString();
     }
 
     @PluginMethod

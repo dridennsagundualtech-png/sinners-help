@@ -9,6 +9,8 @@ on:
     paths-ignore:
       - "site/**"
       - ".github/workflows/sinners-help-site.yml"
+      - "scripts/android-check.mjs"
+      - ".github/workflows/sinners-help-android-check.yml"
   workflow_dispatch:
 
 permissions:
@@ -63,7 +65,7 @@ jobs:
           bun run build 2>&1 | tee -a build.log
           npx cap sync android 2>&1 | tee -a build.log
 
-      - name: Download the offline voices
+      - name: Download the voice engine
         run: |
           set -o pipefail
           bash scripts/fetch-voices.sh 2>&1 | tee -a build.log

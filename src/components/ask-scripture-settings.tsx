@@ -62,7 +62,7 @@ export function Progress({
   );
 }
 
-function Downloaded() {
+export function Downloaded() {
   return (
     <p className="mt-2 flex items-center gap-1.5 text-small">
       <Check className="size-4 text-primary" aria-hidden /> {t("Downloaded", "Na-download na")}

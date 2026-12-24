@@ -1,7 +1,7 @@
 /**
  * Read-aloud, fully offline.
- * - English in the Android app: a bundled neural voice (Grace, Gabriel or Alan; see
- *   NaturalVoicePlugin.java), unless Settings says "Phone's voice" or the voice files are missing.
+ * - English in the Android app: a neural voice (Grace, Gabriel or Alan; NaturalVoicePlugin.java)
+ *   once it is downloaded (voice-packs.ts), else, or when Settings says "Phone's voice", the phone's.
  * - Tagalog, or the "Phone's voice" setting: the phone's own text-to-speech engine
  *   (Filipino voice for Tagalog). In a browser: speechSynthesis.
  * Every reading is split into chunks that keep their place in the text, so screens can light up
@@ -26,7 +26,17 @@ import { chunkText, chunksFrom, offsetAt, setReadPos, setSeeker, type Chunk } fr
 type Available = Record<NeuralVoice, boolean>;
 const NONE: Available = { grace: false, gabriel: false, alan: false };
 
+type PackEvent = {
+  pack: string;
+  phase: "download" | "checking";
+  received: number;
+  total: number;
+};
 interface NaturalVoice {
+  downloadPack(o: { pack: string; url: string; sha256: string }): Promise<void>;
+  cancelPack(): Promise<void>;
+  removePack(o: { pack: string }): Promise<void>;
+  addListener(e: "pack", cb: (d: PackEvent) => void): Promise<PluginListenerHandle>;
   available(): Promise<Available>;
   prepare(o: { voice: NeuralVoice }): Promise<void>;
   speak(o: { chunks: string[]; voice: NeuralVoice; speed: number; tag: string }): Promise<{
@@ -76,7 +86,7 @@ export function useVoiceLoading(id?: string): number | null {
 export type VoiceSpeed = Partial<Record<NeuralVoice, number>>;
 const SPEED_KEY = "sc.voiceSpeed";
 export const useVoiceSpeed = () => useLocal<VoiceSpeed>(SPEED_KEY, {});
-const NaturalVoice = registerPlugin<NaturalVoice>("NaturalVoice");
+export const NaturalVoice = registerPlugin<NaturalVoice>("NaturalVoice");
 
 let current: string | null = null;
 let token = 0;
@@ -134,6 +144,21 @@ export function naturalVoices(): Promise<Available> {
     .then((a) => ({ ...NONE, ...a }))
     .catch(() => NONE);
   return available;
+}
+
+/** After a voice was downloaded or removed. */
+export function voicesChanged() {
+  available = null;
+}
+
+/** Once: natural voices used to come with the app, and are now a download. */
+function offerVoice() {
+  if (readLocal("sc.voiceOffer", false)) return;
+  writeLocal("sc.voiceOffer", true);
+  toast(t("More natural voices can be downloaded", "May mas natural na boses na mada-download"), {
+    label: t("See them", "Tingnan"),
+    run: () => (window.location.hash = "#/more/settings?open=voice"),
+  });
 }
 
 /** Loads the chosen neural voice in the background (first use takes a few seconds). */
@@ -279,7 +304,10 @@ export function speak(id: string, text: string, onEnd?: () => void, lang: Lang =
         if (playing) playing.chunks = chunks;
         setLoading({ id, done: 0 });
         await speakNatural(my, text, chunks, voice, s, onEnd);
-      } else await speakPhone(my, text, lang, s.voiceRate, onEnd, from);
+      } else {
+        if (lang === "en" && voice !== "phone") offerVoice();
+        await speakPhone(my, text, lang, s.voiceRate, onEnd, from);
+      }
     })();
     return;
   }

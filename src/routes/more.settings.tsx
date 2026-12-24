@@ -2,7 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Languages, Volume2 } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { Btn, Choice, Fold, List, Page, Switch } from "@/components/app-ui";
+import { VoiceDownload } from "@/components/voice-download";
 import { ThemeChoices } from "@/components/welcome";
+import { checkPacks, packOf, useVoicePacks } from "@/lib/voice-packs";
 import { AskScriptureSettings } from "@/components/ask-scripture-settings";
 import {
   TEXT_SCALES,
@@ -16,14 +18,7 @@ import { ETHIOPIC_NAME } from "@/data/ethiopic";
 import { isNative, scheduleReminders, updateWidget } from "@/lib/native";
 import { LANG, setLang, t, type Lang } from "@/lib/lang";
 import { REMINDERS, setTimeOf, timeOf, type Reminder } from "@/lib/reminders";
-import {
-  naturalVoices,
-  openVoiceInstall,
-  prepareVoice,
-  speak,
-  stopSpeaking,
-  useVoiceSpeed,
-} from "@/lib/speech";
+import { openVoiceInstall, prepareVoice, speak, stopSpeaking, useVoiceSpeed } from "@/lib/speech";
 
 const GROUPS = ["language", "look", "bible", "reminders", "voice", "calendar"] as const;
 type Group = (typeof GROUPS)[number];
@@ -150,11 +145,11 @@ function SettingsPage() {
   const { settings, update } = useSettings();
   const [tr, setTr] = useTranslation();
   const [reminderState, setReminderState] = useState<string>("");
-  const [aiVoices, setAiVoices] = useState({ grace: false, gabriel: false, alan: false });
+  const packs = useVoicePacks();
   const [voiceSpeed] = useVoiceSpeed();
   const native = isNative();
   useEffect(() => {
-    void naturalVoices().then(setAiVoices);
+    void checkPacks();
     return () => stopSpeaking();
   }, []);
 
@@ -187,7 +182,7 @@ function SettingsPage() {
       void scheduleReminders();
     }, 0);
   };
-  const voiceReady = (id: VoiceId) => id === "phone" || aiVoices[id];
+  const voiceReady = (id: VoiceId) => id === "phone" || packs[packOf(id)].kind === "ready";
 
   const on = REMINDERS.filter((r) => timeOf(settings, r.id)).length;
   const themeName = {
@@ -363,14 +358,10 @@ function SettingsPage() {
                 key={v.id}
                 active={(native ? settings.voice : "phone") === v.id}
                 onClick={() => setVoice(v.id)}
-                className={`flex-col items-start py-3 text-left ${voiceReady(v.id) || !native ? "" : "opacity-50"}`}
+                className="flex-col items-start py-3 text-left"
               >
                 <span>{v.name}</span>
-                <span className="text-small font-normal text-muted-foreground">
-                  {voiceReady(v.id) || !native
-                    ? v.about
-                    : t("Not included in this build.", "Hindi kasama sa build na ito.")}
-                </span>
+                <span className="text-small font-normal text-muted-foreground">{v.about}</span>
                 {native && v.id !== "phone" && voiceReady(v.id) && (
                   <span className="mt-1 text-small font-normal text-foreground">
                     {speedNote(voiceSpeed[v.id])}
@@ -379,6 +370,7 @@ function SettingsPage() {
               </Choice>
             ))}
           </div>
+          {native && settings.voice !== "phone" && <VoiceDownload voice={settings.voice} />}
           <Btn
             variant="outline"
             className="mt-3 w-full"

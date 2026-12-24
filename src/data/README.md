@@ -70,6 +70,7 @@ Other keys with a rule attached:
 `sc.settings.alarms` is `{ angelus?, mercy?, rosary?, night? }`, each `"HH:MM"` or `""` for off (`src/lib/reminders.ts`).
 
 `sc.welcome` is `"open"` until the first-open screen is finished, then `"done"`; missing for people who had the app before it.
+`sc.voiceOffer` is `true` once the app has said that natural voices can be downloaded.
 `sc.backupAt` is when a copy was last saved (ISO time).
 
 A copy from More > Backup (`src/lib/backup.ts`) is `{ app: "sinners-help", format: 1, savedAt, data }`, `data` holding

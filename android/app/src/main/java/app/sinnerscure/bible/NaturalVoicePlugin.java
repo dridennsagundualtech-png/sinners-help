@@ -19,13 +19,14 @@ import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig;
 import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig;
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig;
 
+import java.io.BufferedInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,13 +37,20 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /**
- * Offline neural read-aloud voices (sherpa-onnx), bundled in assets/voices/ by the CI build:
+ * Offline neural read-aloud voices (sherpa-onnx), downloaded once from Settings into the app's
+ * private files (src/lib/voice-packs.ts), each pack in its own folder of files/voices/:
  *   alan/        Piper "en_GB-alan-medium" (voice "alan": male, UK)
  *   supertonic/  Supertonic 3 (voices "grace" = style F1, female, and "gabriel" = style M5, male;
  *                natural and about ten times faster than Kokoro on a phone)
- *   espeak-ng-data/  English pronunciation data for Piper
+ * The English pronunciation data for Piper (espeak-ng-data) comes with the app in assets/voices/.
+ *
+ * downloadPack({ pack, url, sha256 }) resumes a cut download, checks it and unpacks it, sending
+ * "pack" events { pack, phase, received, total }; cancelPack() pauses it; removePack({ pack })
+ * deletes it.
  *
  * speak({ chunks, voice, speed }) generates each chunk (about one sentence) on one thread while
  * another plays the audio. Playback starts only once enough audio is buffered for the measured
@@ -74,6 +82,8 @@ public class NaturalVoicePlugin extends Plugin {
     private static final long CACHE_SAMPLES = 24000L * 180;
 
     private final ExecutorService generator = Executors.newSingleThreadExecutor();
+    private final ExecutorService downloads = Executors.newSingleThreadExecutor();
+    private volatile boolean cancelPack = false;
     private final Object lock = new Object();
     private volatile int session = 0;
     private volatile int prefetchGen = 0;
@@ -157,23 +167,135 @@ public class NaturalVoicePlugin extends Plugin {
         }
     }
 
-    private boolean hasAsset(String dir, String name) {
-        try {
-            String[] list = getContext().getAssets().list(dir);
-            return list != null && Arrays.asList(list).contains(name);
-        } catch (IOException e) {
-            return false;
-        }
+    private File voicesDir() {
+        return new File(getContext().getFilesDir(), "voices");
+    }
+
+    /** A pack's folder appears only once everything in it is in place (see unpack). */
+    private boolean has(String pack) {
+        return new File(voicesDir(), pack).isDirectory();
     }
 
     @PluginMethod
     public void available(PluginCall call) {
         JSObject r = new JSObject();
-        boolean st = hasAsset("voices/supertonic", "vocoder.int8.onnx");
-        r.put("alan", hasAsset("voices/alan", "model.onnx"));
+        boolean st = has("supertonic");
+        r.put("alan", has("alan"));
         r.put("grace", st);
         r.put("gabriel", st);
         call.resolve(r);
+    }
+
+    private static boolean isPack(String pack) {
+        return "supertonic".equals(pack) || "alan".equals(pack);
+    }
+
+    private File partOf(String pack) {
+        return new File(voicesDir(), pack + ".zip.part");
+    }
+
+    private void packEvent(String pack, String phase, long received, long total) {
+        JSObject e = new JSObject();
+        e.put("pack", pack);
+        e.put("phase", phase);
+        e.put("received", received);
+        e.put("total", total);
+        notifyListeners("pack", e);
+    }
+
+    @PluginMethod
+    public void downloadPack(PluginCall call) {
+        final String pack = call.getString("pack", "");
+        final String url = call.getString("url", "");
+        final String sha = call.getString("sha256", "");
+        if (!isPack(pack) || url == null || url.isEmpty() || sha == null || sha.isEmpty()) {
+            call.reject("Bad download request");
+            return;
+        }
+        cancelPack = false;
+        downloads.execute(() -> {
+            File part = partOf(pack);
+            try {
+                //noinspection ResultOfMethodCallIgnored
+                voicesDir().mkdirs();
+                Downloads.fetch(url, part, () -> cancelPack,
+                        (have, total) -> packEvent(pack, "download", have, total));
+                if (cancelPack) {
+                    call.reject("Cancelled", "CANCELLED");
+                    return;
+                }
+                packEvent(pack, "checking", part.length(), part.length());
+                if (!sha.equalsIgnoreCase(Downloads.sha256(part))) {
+                    //noinspection ResultOfMethodCallIgnored
+                    part.delete();
+                    call.reject("The downloaded file was damaged; please try again.");
+                    return;
+                }
+                unpack(part, pack);
+                //noinspection ResultOfMethodCallIgnored
+                part.delete();
+                call.resolve();
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? e.toString() : e.getMessage());
+            }
+        });
+    }
+
+    /** Unpacks beside the final place, then renames, so a half-unpacked voice is never used. */
+    private void unpack(File zip, String pack) throws IOException {
+        File target = new File(voicesDir(), pack);
+        File half = new File(voicesDir(), pack + ".new");
+        deleteDir(half);
+        deleteDir(target);
+        if (!half.mkdirs()) throw new IOException("Could not save the voice");
+        try (ZipInputStream in = new ZipInputStream(new BufferedInputStream(new FileInputStream(zip)))) {
+            byte[] buf = new byte[1 << 16];
+            for (ZipEntry e = in.getNextEntry(); e != null; e = in.getNextEntry()) {
+                if (!e.getName().matches("[A-Za-z0-9_-][A-Za-z0-9._-]*")) continue;
+                try (OutputStream out = new FileOutputStream(new File(half, e.getName()))) {
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                }
+            }
+        }
+        if (!half.renameTo(target)) throw new IOException("Could not save the voice");
+    }
+
+    private static void deleteDir(File dir) {
+        File[] files = dir.listFiles();
+        //noinspection ResultOfMethodCallIgnored
+        if (files != null) for (File f : files) f.delete();
+        //noinspection ResultOfMethodCallIgnored
+        dir.delete();
+    }
+
+    @PluginMethod
+    public void cancelPack(PluginCall call) {
+        cancelPack = true;
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void removePack(PluginCall call) {
+        final String pack = call.getString("pack", "");
+        if (!isPack(pack)) {
+            call.reject("Bad voice");
+            return;
+        }
+        session++;
+        haltTrack();
+        // On the generator's thread, so a voice is never deleted while it speaks.
+        generator.execute(() -> {
+            if (tts != null && pack.equals(loadedEngine)) {
+                tts.release();
+                tts = null;
+                loadedEngine = null;
+            }
+            deleteDir(new File(voicesDir(), pack));
+            //noinspection ResultOfMethodCallIgnored
+            partOf(pack).delete();
+            call.resolve();
+        });
     }
 
     /** Loads a voice ahead of time so the first sentence starts sooner. */
@@ -518,6 +640,7 @@ public class NaturalVoicePlugin extends Plugin {
     /** Runs on the generator thread only. Keeps one engine in memory at a time. */
     private OfflineTts ensure(String voice) throws IOException {
         String engine = engineOf(voice);
+        if (!has(engine)) throw new IOException("This voice is not downloaded");
         if (tts != null && engine.equals(loadedEngine)) return tts;
         if (tts != null) {
             tts.release();
@@ -528,7 +651,7 @@ public class NaturalVoicePlugin extends Plugin {
         int cores = Runtime.getRuntime().availableProcessors();
         model.setNumThreads(Math.max(1, Math.min(4, cores)));
         if ("supertonic".equals(engine)) {
-            String d = "voices/supertonic/";
+            String d = new File(voicesDir(), "supertonic").getAbsolutePath() + "/";
             OfflineTtsSupertonicModelConfig st = new OfflineTtsSupertonicModelConfig();
             st.setDurationPredictor(d + "duration_predictor.int8.onnx");
             st.setTextEncoder(d + "text_encoder.int8.onnx");
@@ -540,15 +663,15 @@ public class NaturalVoicePlugin extends Plugin {
             model.setSupertonic(st);
         } else {
             OfflineTtsVitsModelConfig v = new OfflineTtsVitsModelConfig();
-            v.setModel("voices/alan/model.onnx");
-            v.setTokens("voices/alan/tokens.txt");
+            v.setModel(new File(voicesDir(), "alan/model.onnx").getAbsolutePath());
+            v.setTokens(new File(voicesDir(), "alan/tokens.txt").getAbsolutePath());
             v.setDataDir(copyEspeak());
             model.setVits(v);
         }
         OfflineTtsConfig config = new OfflineTtsConfig();
         config.setModel(model);
         config.setMaxNumSentences(1);
-        tts = new OfflineTts(getContext().getAssets(), config);
+        tts = new OfflineTts(null, config);
         loadedEngine = engine;
         return tts;
     }

@@ -3,9 +3,9 @@ import { DEFAULT_PLAN, type PracticeId } from "@/data/practices";
 import { DEFAULT_CALENDAR, type CalendarOptions } from "./calendar";
 import { t, type Lang } from "./lang";
 
-/** Read-aloud voice for English: bundled neural voices, or the phone's own. */
+/** Read-aloud voice for English: natural voices to download, or the phone's own. */
 export type VoiceId = "grace" | "gabriel" | "alan" | "phone";
-/** The bundled neural voices. */
+/** The natural voices (voice-packs.ts). */
 export type NeuralVoice = Exclude<VoiceId, "phone">;
 
 /** Reminders beside the daily one (lib/reminders.ts). */
