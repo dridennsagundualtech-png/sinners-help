@@ -221,14 +221,26 @@ await check("Back closes a panel, then goes back, then leaves", async () => {
 
 await check("the screen stays on while reading only", async () => {
   // The app's own window only: the next "Window #" starts another one.
-  const on = () => {
-    const all = sh("dumpsys window windows").split(/\n\s*(?=Window #)/);
-    return all.some((w) => w.split("\n")[0].includes(`${PKG}/`) && /KEEP_SCREEN_ON/.test(w));
-  };
-  await go("/bible?book=JHN&ch=3");
-  await until("the screen to be kept on in the Bible", on);
+  const flags = () =>
+    sh("dumpsys window windows")
+      .split(/\n\s*(?=Window #)/)
+      .filter((w) => w.split("\n")[0].includes(`${PKG}/`))
+      .flatMap((w) => w.split("\n").filter((l) => /KEEP_SCREEN_ON/.test(l)))
+      .map((l) => l.trim());
   await go("/more");
-  await until("the screen to be let go in More", () => !on());
+  must(!flags().length, `on in More before reading: ${flags().join(" / ")}`);
+  await go("/bible?book=JHN&ch=3");
+  await until("the screen to be kept on in the Bible", () => flags().length);
+  await go("/more");
+  await until("the screen to be let go in More", () => !flags().length, 8000).catch(async (e) => {
+    const page = `${await hash()} ${await count("main")} ${await run(() => document.querySelector("h1")?.textContent)}`;
+    const before = flags().join(" / ");
+    await run(() => window.Capacitor.Plugins.Phone.keepAwake({ on: false }));
+    await sleep(1500);
+    throw new Error(
+      `${e.message}; page ${page}; ${before}; asked directly: ${flags().join(" / ") || "off"}`,
+    );
+  });
 });
 
 await check("the keyboard does not cover the note box", async () => {
