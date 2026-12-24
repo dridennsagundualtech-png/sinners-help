@@ -448,7 +448,7 @@ export function Switch({
 }) {
   return (
     <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 px-4 py-3">
-      <span>
+      <span className="min-w-0">
         <span className="block font-medium">{label}</span>
         {detail && <span className="block text-small text-muted-foreground">{detail}</span>}
       </span>

@@ -3,6 +3,7 @@ import {
   BookHeart,
   BookOpen,
   Bookmark,
+  Download,
   HeartHandshake,
   Info,
   ListChecks,
@@ -170,6 +171,16 @@ function MorePage() {
               icon={<Bookmark className="size-5" aria-hidden />}
               title={t("Saved verses", "Mga naka-save na talata")}
               detail={t("Bookmarks, highlights and notes", "Mga bookmark, highlight at tala")}
+            />
+          </Link>
+          <Link to="/more/backup" className="block">
+            <Row
+              icon={<Download className="size-5" aria-hidden />}
+              title={t("Backup", "Backup")}
+              detail={t(
+                "Save a copy of your notes and highlights, or restore one",
+                "Mag-save ng kopya ng iyong mga tala at highlight, o ibalik ito",
+              )}
             />
           </Link>
           <Link to="/more/settings" className="block">

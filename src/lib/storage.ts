@@ -1,8 +1,13 @@
 import { useCallback, useRef, useSyncExternalStore } from "react";
 
 /** Tiny localStorage store shared across components. All keys start with "sc.". */
-const cache = new Map<string, { raw: string | null; val: unknown }>();
+const cache = new Map<string, { raw: string; val: unknown }>();
 const listeners = new Set<() => void>();
+let version = 0;
+function changed() {
+  version++;
+  listeners.forEach((l) => l());
+}
 
 export function readLocal<T>(key: string, init: T): T {
   if (typeof window === "undefined") return init;
@@ -12,18 +17,17 @@ export function readLocal<T>(key: string, init: T): T {
   } catch {
     return init;
   }
+  // Never cache `init`: each reader has its own for a key that isn't saved yet.
+  if (raw === null) return init;
   const c = cache.get(key);
   if (c && c.raw === raw) return c.val as T;
-  let val: T = init;
-  if (raw !== null) {
-    try {
-      val = JSON.parse(raw) as T;
-    } catch {
-      val = init;
-    }
+  try {
+    const val = JSON.parse(raw) as T;
+    cache.set(key, { raw, val });
+    return val;
+  } catch {
+    return init;
   }
-  cache.set(key, { raw, val });
-  return val;
 }
 
 export function writeLocal<T>(key: string, val: T) {
@@ -32,13 +36,30 @@ export function writeLocal<T>(key: string, val: T) {
   } catch {
     /* storage full or blocked */
   }
-  listeners.forEach((l) => l());
+  changed();
+}
+
+export function removeLocal(key: string) {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    /* storage blocked */
+  }
+  changed();
 }
 
 function subscribe(cb: () => void) {
   listeners.add(cb);
   return () => listeners.delete(cb);
 }
+
+/** Draws the component again whenever anything saved changes. */
+export const useAnyLocal = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => version,
+    () => 0,
+  );
 
 export function useLocal<T>(key: string, init: T) {
   const initRef = useRef(init);

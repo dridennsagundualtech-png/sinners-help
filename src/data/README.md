@@ -65,6 +65,12 @@ Other keys with a rule attached:
 | `sc.chaplet`    | The step reached (a number), with `sc.chapletBegun` `{ day, at }` beside it for the same rule                                                                                               |
 | `sc.resolution` | `{ date, text }`: made at the night examination, shown on Today that evening and the next day only (`resolution.ts`)                                                                        |
 
+`sc.backupAt` is when a copy was last saved (ISO time).
+
+A copy from More > Backup (`src/lib/backup.ts`) is `{ app: "sinners-help", format: 1, savedAt, data }`, `data` holding
+localStorage keys as they are. The keys it takes, and how each is checked and merged on restore, are listed in `MADE` and
+`CHOICES` there: add any new key that holds something a person made. Never add `sc.confession`.
+
 `sc.bible.last` is `{ book, ch, v? }`: `v` is the verse at the top of the screen when the chapter was left.
 
 Existing keys are unchanged: `sc.settings`, `sc.translation`, `sc.highlights`, `sc.bookmarks`, `sc.notes`, `sc.bible.last`,

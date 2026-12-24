@@ -22,6 +22,8 @@ export interface Settings {
   voiceRate: number;
   plan: PracticeId[];
   calendar: CalendarOptions;
+  /** Keep the screen on while praying and reading (lib/awake.ts). */
+  stayAwake: boolean;
 }
 
 export const TEXT_SCALES = [1, 1.15, 1.3, 1.5, 1.75];
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voiceRate: 0.9,
   plan: DEFAULT_PLAN,
   calendar: DEFAULT_CALENDAR,
+  stayAwake: true,
 };
 export const SETTINGS_KEY = "sc.settings";
 

@@ -1,3 +1,4 @@
+import { useStayAwake } from "@/lib/awake";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, Search, X } from "@/components/icons";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -482,6 +483,7 @@ function Reader({
   const [tr] = useTranslation();
   const { settings, bumpText } = useSettings();
   const sel = useVersePicks();
+  useStayAwake();
   const [panel, setPanel] = useState<"chapters" | "text" | null>(null);
   const picker = panel === "chapters";
   useBackCloses(panel !== null, () => setPanel(null));

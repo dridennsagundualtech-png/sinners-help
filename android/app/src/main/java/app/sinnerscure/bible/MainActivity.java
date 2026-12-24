@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetBridgePlugin.class);
         registerPlugin(NaturalVoicePlugin.class);
         registerPlugin(LocalAiPlugin.class);
+        registerPlugin(PhonePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

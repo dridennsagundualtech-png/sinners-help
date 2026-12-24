@@ -13,6 +13,7 @@ import { getToday } from "@/lib/today";
 import { dateKey } from "@/lib/liturgy";
 import { parseDay, useTodayKey } from "@/lib/now";
 import { markPath, useStreak } from "@/lib/streak";
+import { useStayAwake } from "@/lib/awake";
 import { shareText } from "@/lib/share";
 import { useSettings } from "@/lib/settings";
 import { rankText, seasonName, type Reading } from "@/lib/mass-day";
@@ -41,6 +42,7 @@ function MassPage() {
   const { settings } = useSettings();
   const [tr] = useTranslation();
   const sel = useVersePicks();
+  useStayAwake();
   const todayKey = useTodayKey();
   if (!hydrated) return <Page title={l("Today's Mass", "Ang Misa ngayon")}>{null}</Page>;
 

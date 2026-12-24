@@ -6,6 +6,7 @@ import { beadAt, decadeHailMaryRun, type Step } from "@/lib/steps";
 import { markPath, type PathItem } from "@/lib/streak";
 import { useLocal } from "@/lib/storage";
 import { prefetchSpeech, speak, stopSpeaking, useVoiceLoading } from "@/lib/speech";
+import { useStayAwake } from "@/lib/awake";
 import { shareText } from "@/lib/share";
 import { undoToast, useBottomBar } from "@/lib/toast";
 import { tick } from "@/lib/native";
@@ -60,6 +61,7 @@ export function BeadPrayer({
   shareMessage: string;
 }) {
   const finished = index >= steps.length;
+  useStayAwake(!finished);
   const [audio, setAudio] = useLocal<boolean>("sc.audioGuide", false);
   // Ticked the moment the last step is taken. (Not whenever this opens finished: yesterday's
   // chaplet would then tick itself today.)

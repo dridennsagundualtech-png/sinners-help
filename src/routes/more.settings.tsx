@@ -226,6 +226,18 @@ function SettingsPage() {
         <p className="scripture mt-4">In the beginning God created heaven, and earth.</p>
       </Section>
 
+      <List className="mt-6">
+        <Switch
+          label={t("Keep the screen on", "Panatilihing bukas ang screen")}
+          detail={t(
+            "While praying the Rosary or chaplet and reading the Mass or the Bible. It turns off after ten minutes without a touch.",
+            "Habang nagdarasal ng Rosaryo o chaplet at nagbabasa ng Misa o Bibliya. Namamatay ito pagkalipas ng sampung minutong walang pindot.",
+          )}
+          checked={settings.stayAwake}
+          onChange={(stayAwake) => update({ stayAwake })}
+        />
+      </List>
+
       <Section title={t("Bible", "Bibliya")}>
         <div className="grid gap-2">
           {(Object.keys(TRANSLATIONS) as TranslationId[]).map((id) => (

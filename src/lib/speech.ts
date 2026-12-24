@@ -349,6 +349,7 @@ export function openVoiceInstall() {
     .catch(() => undefined);
 }
 
+export const isSpeaking = () => current !== null;
 export function useSpeaking() {
   return useSyncExternalStore(
     (cb) => {
