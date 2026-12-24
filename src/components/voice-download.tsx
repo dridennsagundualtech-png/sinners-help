@@ -25,7 +25,7 @@ export function VoiceDownload({ voice }: { voice: NeuralVoice }) {
 
   if (status.kind === "ready")
     return (
-      <div className="mt-3">
+      <div className="mb-2">
         <Downloaded />
         <ConfirmBtn
           className="mt-2"
@@ -42,7 +42,7 @@ export function VoiceDownload({ voice }: { voice: NeuralVoice }) {
       </div>
     );
   return (
-    <div className="mt-3 rounded-xl border p-4">
+    <div className="mb-2 rounded-xl border p-4">
       <p>
         {pack === "alan"
           ? t(
@@ -54,7 +54,7 @@ export function VoiceDownload({ voice }: { voice: NeuralVoice }) {
               `Magkasama sina Grace at Gabriel sa isang beses na download na ${size} MB.`,
             )}{" "}
         {t(
-          "After that they need no internet. Until then, your phone's voice reads.",
+          "After that, no internet is needed. Until then, your phone's voice reads.",
           "Pagkatapos nito, hindi na kailangan ng internet. Habang wala pa, boses ng telepono ang babasa.",
         )}
       </p>

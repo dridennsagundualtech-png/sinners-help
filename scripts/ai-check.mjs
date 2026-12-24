@@ -91,7 +91,13 @@ for (const q of QUESTIONS) {
   read = Math.max(read, opened);
   await page.waitForTimeout(1500);
   const card = await page.locator("section.card-surface").first().innerText();
-  const verses = await page.locator("text=Verses used").locator("..").innerText();
+  // A reflection that names verses lists them in its own card; otherwise they come after it.
+  const after = page.locator("text=Verses used").locator("..");
+  const verses = (await after.count()) ? await after.first().innerText() : "";
+  if (!/\d+:\d+/.test(card + verses)) {
+    console.log(`::error title=AI reflection::no verses listed for "${q}"`);
+    process.exitCode = 1;
+  }
   const sec = (a, b) => ((b - a) / 1000).toFixed(0);
   const timing = `open ${sec(t0, opened)} s, read ${sec(opened, read)} s, write ${sec(read, Date.now())} s`;
   const out = `${q}\n${timing}\n${card}\n${verses}`;

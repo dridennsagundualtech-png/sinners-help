@@ -9,13 +9,16 @@ Download page: https://dridennsagundualtech-png.github.io/sinners-help/ (source 
 - **Rosary**: bead by bead, with the mysteries of the day, a Scripture verse and fruit for each mystery, optional Litany and Prayer to Saint Michael, guided read-aloud.
 - **Bible**: all 73 books in two public-domain Catholic translations (Douay-Rheims, Catholic Public Domain Version), search, highlights, bookmarks, notes, reading plans.
 - **Prayers**: Divine Mercy Chaplet on the beads, a Confession guide with an examination of conscience, a night examination, common prayers, and guides on the plan of life, holiness in work, mortal and venial sin, the precepts, fasting, the sacraments, holy days and the works of mercy.
-- **Languages and voices**: English or Tagalog (Settings), with traditional Philippine Tagalog prayers; offline AI read-aloud voices (Grace, Gabriel, Alan) for English with read-along highlighting and tap-to-jump and the phone's Filipino voice for Tagalog.
+- **Languages and voices**: English or Tagalog (Settings), with traditional Philippine Tagalog prayers; natural offline voices (Grace, Gabriel, Alan; one-time downloads of 118 and 56 MB) for English with read-along highlighting and tap-to-jump and the phone's Filipino voice for Tagalog.
 - **Ask Scripture**: describe what you are going through (English or Tagalog) and get the passages that speak to it, found on the phone by meaning and by words, with practices to pray (Rosary, Confession, Divine Mercy) and an optional written reflection by a small AI that runs on the phone (one-time 220 MB download). Nothing you type leaves the phone.
-- **Phone**: home-screen widget (today's celebration, verse and mysteries) and a daily reminder notification, both offline.
+- **Phone**: home-screen widget (today's celebration, verse and mysteries) reminders for the morning, the Angelus, the hour of mercy, the Rosary and the night, a screen that stays on while praying, and light, dark or the phone's own theme.
+- **Backup**: save everything to one file and restore it on another phone.
 
 ## Get the APK
 
 GitHub Actions builds it (`.github/workflows/sinners-cure-apk.yml`) on every push to `main` that changes the app. Builds are numbered from 101 on, above the builds made while the app lived in the `neziarei-sage-chart` repository (up to 38), so they install as updates. The APK is on the run page; a commit message containing `[release]` also puts it on a GitHub Release page.
+
+`.github/workflows/sinners-help-android-check.yml` then tries that APK on an Android emulator. The voices are in the release `voices-1`, made by `.github/workflows/sinners-help-voices.yml`.
 
 ## Develop
 

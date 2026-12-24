@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Languages, Volume2 } from "@/components/icons";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Btn, Choice, Fold, List, Page, Switch } from "@/components/app-ui";
 import { VoiceDownload } from "@/components/voice-download";
 import { ThemeChoices } from "@/components/welcome";
@@ -354,23 +354,26 @@ function SettingsPage() {
           </p>
           <div className="grid gap-2">
             {VOICES.filter((v) => native || v.id === "phone").map((v) => (
-              <Choice
-                key={v.id}
-                active={(native ? settings.voice : "phone") === v.id}
-                onClick={() => setVoice(v.id)}
-                className="flex-col items-start py-3 text-left"
-              >
-                <span>{v.name}</span>
-                <span className="text-small font-normal text-muted-foreground">{v.about}</span>
-                {native && v.id !== "phone" && voiceReady(v.id) && (
-                  <span className="mt-1 text-small font-normal text-foreground">
-                    {speedNote(voiceSpeed[v.id])}
-                  </span>
+              <Fragment key={v.id}>
+                <Choice
+                  active={(native ? settings.voice : "phone") === v.id}
+                  onClick={() => setVoice(v.id)}
+                  className="flex-col items-start py-3 text-left"
+                >
+                  <span>{v.name}</span>
+                  <span className="text-small font-normal text-muted-foreground">{v.about}</span>
+                  {native && v.id !== "phone" && voiceReady(v.id) && (
+                    <span className="mt-1 text-small font-normal text-foreground">
+                      {speedNote(voiceSpeed[v.id])}
+                    </span>
+                  )}
+                </Choice>
+                {native && v.id !== "phone" && v.id === settings.voice && (
+                  <VoiceDownload voice={v.id} />
                 )}
-              </Choice>
+              </Fragment>
             ))}
           </div>
-          {native && settings.voice !== "phone" && <VoiceDownload voice={settings.voice} />}
           <Btn
             variant="outline"
             className="mt-3 w-full"
