@@ -227,20 +227,18 @@ await check("the screen stays on while reading only", async () => {
       .filter((w) => w.split("\n")[0].includes(`${PKG}/`))
       .flatMap((w) => w.split("\n").filter((l) => /KEEP_SCREEN_ON/.test(l)))
       .map((l) => l.trim());
-  await go("/bible?book=JHN&ch=3");
-  await until("the screen to be kept on in the Bible", () => flags().length);
-  await go("/more");
-  await until("the screen to be let go in More", () => !flags().length, 8000).catch(async (e) => {
-    const asked = adb("logcat", "-d")
-      .match(/methodName: keepAwake.*/g)
-      ?.map((l) => /true|false/.exec(l)?.[0]);
-    const before = flags().join(" / ");
-    await run(() => window.Capacitor.Plugins.Phone.keepAwake({ on: false }));
-    await sleep(1500);
-    throw new Error(
-      `${e.message}; page ${await hash()}; asked for ${asked}; ${before}; asked directly: ${flags().join(" / ") || "off"}`,
-    );
-  });
+  // The debugging connection itself keeps the screen on, so it is closed while looking.
+  const look = async (route) => {
+    await go(route);
+    socket.close();
+    await sleep(3000);
+    const on = flags().length > 0;
+    await until("the app's page", connect);
+    return on;
+  };
+  must(await look("/bible?book=JHN&ch=3"), "off in the Bible");
+  must(!(await look("/more")), "still on in More");
+  must(await look("/mass"), "off in the Mass");
 });
 
 await check("the keyboard does not cover the note box", async () => {
@@ -249,14 +247,16 @@ await check("the keyboard does not cover the note box", async () => {
   await click("button", "Note");
   await until("the note box", () => count("textarea"));
   await sleep(500);
-  await touch("textarea");
-  await sleep(2500);
+  await until("the keyboard", async () => {
+    await touch("textarea");
+    await sleep(2500);
+    return /mInputShown=true/.test(sh("dumpsys input_method"));
+  });
   shot("note-keyboard");
   const { bottom, height } = await run(() => ({
     bottom: document.querySelector("textarea").getBoundingClientRect().bottom,
     height: window.visualViewport.height,
   }));
-  must(/mInputShown=true/.test(sh("dumpsys input_method")), "the keyboard did not open");
   must(
     bottom <= height + 1,
     `box ends at ${Math.round(bottom)}, visible height ${Math.round(height)}`,
